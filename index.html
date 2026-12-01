@@ -176,6 +176,7 @@ table.t th{font-size:12px;color:var(--muted);font-weight:600}
 /* Modal */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .modal[hidden]{display:none}
+.fgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}.fph{aspect-ratio:1;border:0;padding:0;border-radius:6px;overflow:hidden;background:var(--surface2);cursor:pointer;display:grid;place-items:center;font-size:24px}.fph img{width:100%;height:100%;object-fit:cover;display:block}
 .sheet{background:var(--surface);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 24px}
 @media (min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:calc(100% - 32px)}
@@ -1146,6 +1147,7 @@ const SECTIONS=[
   {r:"wein",ic:"🍷",l:"Weinkarte",d:VORAB?"Weine 2026":"Bestellung pro Tisch"},
   {r:"feedback",ic:"💬",l:"Feedback",d:"Direkt ans OK"},
   {r:"nummern",ic:"☎️",l:"Wichtige Nummern",d:"Notfall · Spital · Taxi"},
+  {r:"fotos",ic:"📸",l:"Fotoalbum",d:"Impressionen des Abends",ev:1},
   {r:"umfrage",ic:"📝",l:"Umfrage",d:"Nach dem Anlass",ev:1},
   {r:"kuenstler",ic:"🥁",l:SHOW_GUESTS?"Gastreferent & Musik":"Gastmusiker & Solisten",d:SHOW_GUESTS?"Guggisberg · Trio Justistal":"Solisten, Musik & Tambouren"},
   {r:"sponsoren",ic:"🤝",l:"Sponsoren & Gönner",d:"Herzlichen Dank"},
@@ -1159,7 +1161,7 @@ const route=()=>(location.hash.replace(/^#\/?/,"")||"start").split("?")[0];
 function go(r){if(route()===r){render();scrollTo(0,0)}else location.hash="#/"+r}
 window.addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 
-const EVENT_ONLY=["saal","teilnehmer","gaeste","umfrage","gruppe","service","admin"];
+const EVENT_ONLY=["saal","teilnehmer","gaeste","umfrage","gruppe","service","admin","fotos"];
 /* Catering-Zugang (Rolle «catering»): Saalplan, Programm, Menu mit Catering-Übersicht/PDF, Apéros, Wein & Service-Board */
 const CAT_ROUTES=["start","saal","programm","menu","service","wein","apero","nummern","mehr"];
 const NAV_CAT=[NAV[0],NAV[1],NAV[2],{r:"menu",l:"Menu",svg:'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1.5-3 4-3 7h3v11"/>'},{r:"service",l:"Service",svg:NAV[3].svg}];
@@ -1171,7 +1173,7 @@ function render(){
   if(r==="gruppe"&&!chefGroup())r="saal";
   if(r==="admin"&&S.role!=="ok")r="start";if(r==="service"&&S.role!=="ok"&&S.role!=="catering")r="start";if(S.role==="catering"&&!CAT_ROUTES.includes(r))r="start";
   if(r!=="factsheet"&&r!=="factsheetok"&&S.factsheet!==undefined)S.factsheet=undefined;
-  const V={chefinfo:vChefInfo,factsheet:vFactsheet,factsheetok:vFactsheet,nummern:vNummern,dieseapp:vDieseApp,start:VORAB?vStartVorab:S.role==="catering"?vStartCat:vStart,programm:vProgramm,saal:vSaal,wein:vWein,mehr:vMehr,teilnehmer:vTeilnehmer,gaeste:vGaeste,apero:vApero,menu:vMenu,lieder:vLieder,feedback:vFeedback,umfrage:vUmfrage,laut:vLaut,mitglieder:vMitglieder,lied:vLied,sponsoren:vSponsoren,kuenstler:vKuenstler,gruppe:vGruppe,service:vService,admin:vAdmin}[r]||vStart;
+  const V={chefinfo:vChefInfo,factsheet:vFactsheet,factsheetok:vFactsheet,nummern:vNummern,dieseapp:vDieseApp,start:VORAB?vStartVorab:S.role==="catering"?vStartCat:vStart,programm:vProgramm,saal:vSaal,wein:vWein,mehr:vMehr,teilnehmer:vTeilnehmer,gaeste:vGaeste,apero:vApero,menu:vMenu,fotos:vFotos,lieder:vLieder,feedback:vFeedback,umfrage:vUmfrage,laut:vLaut,mitglieder:vMitglieder,lied:vLied,sponsoren:vSponsoren,kuenstler:vKuenstler,gruppe:vGruppe,service:vService,admin:vAdmin}[r]||vStart;
   $("#demo").innerHTML=VORAB?`<b>Vorabversion</b> · definitive Version ab 5.12.26`:LIVE?(S.role==="catering"?`<b>Catering</b> · ${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}`:APP_MODE==="vorab"?`<b>Event-Vorschau (nur OK)</b> · <a href="#" data-act="demoview">Teilnehmer-Vorschau</a> · <a href="#" data-act="govorab">zur Vorabversion</a>`:`${EVENT.nr}. Herrenabend · ${esc(full(ME()))}${S.role==="ok"?" · Organisation":S.role==="chef"?" · Gruppenchef":""}`):S.demo?((S.userId?`<b>Teilnehmer-Vorschau</b> · ${esc(full(P(S.userId)))} · <a href="#" data-act="whoami">Person wechseln</a>`:`<b>Teilnehmer-Vorschau</b> (fiktive Daten) · <a href="#" data-act="whoami">Person wählen</a>`)+(APP_MODE==="vorab"&&S.code?` · <a href="#" data-act="okevent">zurück zur OK-Vorschau</a>`:"")):`Importierte Teilnehmer ${S.importInfo?.year||""} · nur in diesem Fenster, nicht gespeichert`;
   $("#app").classList.remove("shake");
   $("#app").innerHTML=V();
@@ -1217,6 +1219,7 @@ function vStart(){
         return`<div class="grp-h"><span class="sw ${e.g?cm.get(e.g.id):"gx"}"></span>${e.g?esc(e.g.name):"ohne Gruppe"}</div><div class="chips">${ps.map(p=>`<span class="chip ${e.g?.chef===p.id?"b":""}">${esc(full(p))}${e.g?.chef===p.id?" · Chef":""}</span>`).join("")||`<span class="muted small">nur du</span>`}</div>`}).join("")}</div>`}
   h+=`<div class="card"><div class="row between"><h3 style="margin:0">Als Nächstes</h3><button class="btn ghost sm" data-act="go" data-r="programm">Ganzes Programm</button></div>
     <div style="margin-top:6px">${PROG.filter(x=>!x.int).slice(0,3).map(x=>`<div class="tl-item"><div class="tm">${x.z}</div><div><div class="ttl">${esc(x.t)}</div><div class="who">${esc(x.i)}</div></div></div>`).join("")}</div></div>`;
+  if(LIVE)h+=`<button class="card" data-act="go" data-r="fotos" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer"><span style="font-size:30px">📸</span><span><b>Fotoalbum – Impressionen des Abends</b><br><span class="small muted">${fotoMayUp()?"Lade deine schönsten Fotos vom Abend hoch und schau dir die Bilder der anderen an.":"Fotos vom Abend ansehen."}</span></span></button>`;
   return h+`<div class="sec-h"><h2>Alles zum Abend</h2></div>${tiles()}${nextHABox()}`;
 }
 function vStartCat(){
@@ -2056,7 +2059,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.45"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.46"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2189,6 +2192,64 @@ const LIVEA={
   unlock:()=>{const c=normCode($("#code").value);if(!c)return toast("Bitte den Code eingeben");const vn=cleanName($("#vname")?.value);if(vn)S.vname=vn;S.code=c;
     loadLive().then(()=>{if(APP_MODE==="vorab"&&!S.isOkUser&&!S.isCatering&&!preChefOk()){toast("Die Event-Version öffnet am 5.12.");return setTimeout(leaveEventPreview,1200)}S.unlocked=true;try{const u=new URL(location.href);u.searchParams.set("c",c);if(vn)u.searchParams.set("n",vn);history.replaceState(null,"",u.toString())}catch(e){}render()}).catch(e=>toast(e.message))},
 };
+/* ================= Fotoalbum «Impressionen des Abends» =================
+   Fotos im privaten Supabase-Bucket «herrenabend» (Edge Function ha-fotos), Liste über RPC ha_photos.
+   Hochladen: angemeldete Teilnehmer und OK (max. 60 pro Person). Fotos werden im Browser auf max. 2048 px verkleinert
+   (JPEG), dazu ein Vorschaubild mit 480 px. Löschen: eigene Fotos oder OK. */
+const FOTO_FN=SUPA.url+"/functions/v1/ha-fotos";
+async function fotoFn(body){const r=await fetch(FOTO_FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.key},body:JSON.stringify({code:S.code,...body})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Fehler "+r.status));return j}
+const fotoMayUp=()=>LIVE&&!!S.meObj&&(S.meObj.angemeldet||S.isOkUser);
+async function fotoLoad(force){if(!LIVE||!S.code)return;if(S.fotoBusy)return;if(!force&&S.fotoAt&&Date.now()-S.fotoAt<60000)return;S.fotoBusy=true;
+  try{S.fotos=await rpc("ha_photos",{p_code:S.code})||[];S.fotoAt=Date.now();S.fotoUrls=S.fotoUrls||{};
+    const need=S.fotos.map(f=>f.thumb||f.path).filter(p=>!S.fotoUrls[p]);
+    for(let i=0;i<need.length;i+=150){const j=await fotoFn({action:"urls",paths:need.slice(i,i+150)});Object.assign(S.fotoUrls,j.urls||{})}}
+  catch(e){toast(e.message)}finally{S.fotoBusy=false}if(route()==="fotos")render()}
+async function fotoUrl(p){S.fotoUrls=S.fotoUrls||{};if(!S.fotoUrls[p]){const j=await fotoFn({action:"urls",paths:[p]});Object.assign(S.fotoUrls,j.urls||{})}return S.fotoUrls[p]}
+function fotoScale(file,max,q){return new Promise(async(res,rej)=>{try{let bmp;
+    try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){bmp=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)})}
+    const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight,k=Math.min(1,max/Math.max(w0,h0)),w=Math.round(w0*k),h=Math.round(h0*k);
+    const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(bmp,0,0,w,h);
+    c.toBlob(b=>b?res({blob:b,w,h}):rej(new Error("Bild konnte nicht verkleinert werden")),"image/jpeg",q)}catch(e){rej(e)}})}
+async function fotoUpload(files){files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name));
+  if(!files.length)return toast("Bitte Fotos wählen");let ok=0,k=0;S.fotoUp=true;
+  for(const f of files){k++;toast(`Foto ${k}/${files.length} wird hochgeladen …`);
+    try{let big=null,th=null;try{big=await fotoScale(f,2048,.82);th=await fotoScale(f,480,.72)}catch(e){big=null}
+      const body=big?big.blob:f;if(body.size>15*1048576)throw new Error("grösser als 15 MB");
+      const name=big?f.name.replace(/\.[^.]+$/,"")+".jpg":f.name;
+      const u=await fotoFn({action:"upload",filename:name,thumb:!!th});
+      const put=(url,b)=>fetch(url,{method:"PUT",headers:{apikey:SUPA.key,"x-upsert":"false","Content-Type":b.type||"image/jpeg","cache-control":"max-age=86400"},body:b}).then(r=>{if(!r.ok)throw new Error("Upload fehlgeschlagen ("+r.status+")")});
+      await put(u.signedUrl,body);if(th&&u.thumbUrl)await put(u.thumbUrl,th.blob);
+      await rpc("ha_photo_add",{p_code:S.code,p_path:u.path,p_thumb:th&&u.thumbUrl?u.thumb:null,p_titel:f.name.replace(/\.[^.]+$/,""),p_size:body.size,p_w:big?big.w:null,p_h:big?big.h:null});ok++}
+    catch(e){toast(`${f.name}: ${e.message}`);await new Promise(r=>setTimeout(r,1500))}}
+  S.fotoUp=false;await fotoLoad(true);if(ok)toast(`${ok} Foto${ok>1?"s":""} hochgeladen – danke!`)}
+function vFotos(){
+  if(!LIVE)return back()+`<h1>📸 Fotoalbum</h1><p class="muted">Impressionen des Abends</p><div class="note">Das Fotoalbum ist nur in der Live-Version mit persönlichem Code verfügbar.</div>`;
+  if(!S.fotos)fotoLoad(true);else fotoLoad(false);
+  const all=S.fotos||[],mine=all.filter(f=>f.own),list=S.fotoMine?mine:all,u=S.fotoUrls||{};
+  let h=back()+`<div class="row between"><div><h1 style="margin:0">📸 Fotoalbum</h1><p class="muted" style="margin:2px 0 0">Impressionen des ${EVENT.nr}. Herrenabends</p></div>
+    ${fotoMayUp()?`<label class="btn primary" style="cursor:pointer">＋ Fotos hochladen<input id="fotofile" type="file" accept="image/*" multiple hidden></label>`:""}</div>`;
+  if(fotoMayUp())h+=`<p class="small muted" style="margin:10px 0">Teile deine schönsten Momente vom Abend – direkt vom Handy, mehrere auf einmal. Die Fotos sind nur für Mitglieder mit Code sichtbar. Bitte nur Fotos hochladen, mit denen die abgebildeten Personen einverstanden sind; eigene Fotos kannst du jederzeit wieder löschen.</p>`;
+  else h+=`<p class="small muted" style="margin:10px 0">Die Fotos sind nur für Mitglieder mit Code sichtbar. Hochladen können die Teilnehmer des Abends.</p>`;
+  if(S.fotoUp)h+=`<div class="note">⏳ Fotos werden hochgeladen – bitte die App offen lassen.</div>`;
+  h+=`<div class="row" style="margin:0 0 10px"><button class="chip ${S.fotoMine?"":"on"}" data-act="fotomine" data-v="0">Alle (${all.length})</button>${mine.length?`<button class="chip ${S.fotoMine?"on":""}" data-act="fotomine" data-v="1">Meine (${mine.length})</button>`:""}<button class="btn ghost sm" data-act="fotoreload" style="margin-left:auto">↻ Aktualisieren</button></div>`;
+  if(!S.fotos)h+=`<p class="muted">Fotos werden geladen …</p>`;
+  else if(!list.length)h+=`<div class="card soft" style="text-align:center"><p style="font-size:40px;margin:6px 0">📷</p><p class="muted" style="margin:0">${all.length?"Du hast noch keine Fotos hochgeladen.":"Noch keine Fotos – sei der Erste!"}</p></div>`;
+  else h+=`<div class="fgal">${list.map(f=>{const s=u[f.thumb||f.path];return`<button class="fph" data-act="fotoview" data-id="${f.id}" aria-label="Foto von ${esc(f.by)}">${s?`<img src="${s}" alt="" loading="lazy">`:`<span>📷</span>`}</button>`}).join("")}</div>`;
+  return h}
+async function fotoView(id){const ls=(S.fotoMine?(S.fotos||[]).filter(f=>f.own):(S.fotos||[])),i=ls.findIndex(f=>f.id===id),f=ls[i];if(!f)return;
+  let src;try{src=await fotoUrl(f.path)}catch(e){return toast(e.message)}
+  const dt=new Date(f.at).toLocaleString("de-CH",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+  modal(`<img src="${src}" alt="" style="width:100%;max-height:68vh;object-fit:contain;border-radius:10px;background:#000;display:block">
+    <div class="row between" style="margin-top:10px"><div class="small"><b>${esc(f.by)}</b> · ${dt}<br><span class="muted">${i+1} von ${ls.length}</span></div>
+    <div class="row">${ls.length>1?`<button class="btn sm" data-act="fotoview" data-id="${ls[(i-1+ls.length)%ls.length].id}" aria-label="vorheriges">‹</button><button class="btn sm" data-act="fotoview" data-id="${ls[(i+1)%ls.length].id}" aria-label="nächstes">›</button>`:""}</div></div>
+    <div class="row" style="margin-top:10px"><a class="btn sm" href="${src}" download target="_blank" rel="noopener">⬇ Herunterladen</a>${f.own||S.isOkUser?`<button class="btn sm ghost" data-act="fotodel" data-id="${f.id}">🗑 Löschen</button>`:""}<button class="btn sm ghost" data-act="close" style="margin-left:auto">Schliessen</button></div>`)}
+Object.assign(A,{
+  fotomine:d=>{S.fotoMine=d.v==="1";render()},
+  fotoreload:()=>fotoLoad(true),
+  fotoview:d=>fotoView(d.id),
+  fotodel:d=>{if(!confirm("Foto löschen?"))return;fotoFn({action:"delete",id:d.id}).then(()=>{closeModal();toast("Foto gelöscht");return fotoLoad(true)}).catch(e=>toast(e.message))}});
+document.addEventListener("change",e=>{if(e.target.id==="fotofile"&&e.target.files&&e.target.files.length){const fl=[...e.target.files];e.target.value="";fotoUpload(fl)}});
 /* Vorabversion: Feedback ebenfalls in die Datenbank (mit dem persönlichen Code) */
 if(VORAB){const fb0=A.sendfb;A.sendfb=()=>{if(FEEDBACK.formUrl||!S.code)return fb0();const txt=$("#fbtxt").value.trim();if(!txt)return toast("Bitte eine Nachricht eingeben");
   rpc("send_feedback",{p_code:S.code,p_cat:$("#fbcat").value,p_txt:txt,p_anon:$("#fbanon").checked}).then(()=>{S.feedback.push({id:uid(),cat:$("#fbcat").value,txt,by:S.meId,zeit:now()});render();toast("Danke! Das OK hat dein Feedback erhalten.")}).catch(e=>toast(e.message))}}
