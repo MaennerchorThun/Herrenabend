@@ -176,6 +176,7 @@ table.t th{font-size:12px;color:var(--muted);font-weight:600}
 /* Modal */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .modal[hidden]{display:none}
+.fstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px}@media(min-width:700px){.fstrip{grid-template-columns:repeat(6,1fr)}}
 .fgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}.fph{aspect-ratio:1;border:0;padding:0;border-radius:6px;overflow:hidden;background:var(--surface2);cursor:pointer;display:grid;place-items:center;font-size:24px}.fph img{width:100%;height:100%;object-fit:cover;display:block}
 .sheet{background:var(--surface);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 24px}
 @media (min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}}
@@ -1219,7 +1220,7 @@ function vStart(){
         return`<div class="grp-h"><span class="sw ${e.g?cm.get(e.g.id):"gx"}"></span>${e.g?esc(e.g.name):"ohne Gruppe"}</div><div class="chips">${ps.map(p=>`<span class="chip ${e.g?.chef===p.id?"b":""}">${esc(full(p))}${e.g?.chef===p.id?" · Chef":""}</span>`).join("")||`<span class="muted small">nur du</span>`}</div>`}).join("")}</div>`}
   h+=`<div class="card"><div class="row between"><h3 style="margin:0">Als Nächstes</h3><button class="btn ghost sm" data-act="go" data-r="programm">Ganzes Programm</button></div>
     <div style="margin-top:6px">${PROG.filter(x=>!x.int).slice(0,3).map(x=>`<div class="tl-item"><div class="tm">${x.z}</div><div><div class="ttl">${esc(x.t)}</div><div class="who">${esc(x.i)}</div></div></div>`).join("")}</div></div>`;
-  if(LIVE)h+=`<button class="card" data-act="go" data-r="fotos" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer"><span style="font-size:30px">📸</span><span><b>Fotoalbum – Impressionen des Abends</b><br><span class="small muted">${fotoMayUp()?"Lade deine schönsten Fotos vom Abend hoch und schau dir die Bilder der anderen an.":"Fotos vom Abend ansehen."}</span></span></button>`;
+  h+=fotoStrip();
   return h+`<div class="sec-h"><h2>Alles zum Abend</h2></div>${tiles()}${nextHABox()}`;
 }
 function vStartCat(){
@@ -1856,6 +1857,7 @@ function vAdminAlt(){
   if(LIVE)h+=`<div class="card"><h3>Tischeinteilung für Gruppenchefs</h3><p class="muted small">Die Teilnehmerliste ist für die Gruppenchefs bereits offen: Sie sehen unter «Gruppenchef» auf der Startseite und unter «Apéro» alle angemeldeten Teilnehmer ihrer Tischgruppe und können sie zum Apéro an- und abmelden. <b>Tisch und Platz</b> erscheinen erst, wenn du hier freischaltest.</p><button class="btn sm ${S.seatsVisible?"on":""}" data-act="seatsvis">${S.seatsVisible?"✓ Freigeschaltet – wieder sperren":"Tischeinteilung freischalten"}</button></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischgruppen mit Webling abgleichen</h3><p class="muted small">Massgebend ist die <b>Webling-Gruppe</b> unter «Herrenabendtische» (z.B. Junioren), nicht das Feld «Herrenabend-Tisch». Wer in Webling die Gruppe gewechselt hat, kommt hier in die neue Tischgruppe; sein Platz wird frei und neu vergeben. Läuft beim Teilnehmer-Import automatisch mit.</p><button class="btn sm primary" data-act="wtsync">Abgleich prüfen</button> <button class="btn sm" data-act="wback">App → Webling zurückschreiben (Gruppe, Tisch, Platz) …</button> <button class="btn sm" data-act="grpclean">Leere Gruppen löschen …</button><div id="wtres" style="margin-top:8px"></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischchefs informieren</h3><p class="muted small">Jedem Tischchef per E-Mail den Stand der Anmeldungen seiner Tischgruppe schicken (angemeldet, noch nicht angemeldet, entschuldigt). Die Tischchefs können die noch nicht Angemeldeten danach in der App per E-Mail erinnern (Factsheet). Oder eine freie Info-Mail – z.B. über die Funktionen der App – mit persönlichem Link und Code.</p><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm primary" data-act="okchefs">✉️ Stand an die Tischchefs mailen …</button><button class="btn sm" data-act="okchefinfo">✉️ Info-Mail mit Link & Code …</button></div></div>`;
+  if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button></div>`;
   if(LIVE&&S.stats)h+=`<div class="card soft small"><b>Live-Datenbank:</b> ${S.stats.members} Mitglieder · ${S.stats.with_code} mit Zugangscode · ${S.stats.angemeldet} angemeldet <button class="btn sm ghost" data-act="reload">aktualisieren</button></div>`;
   if(LIVE){const ts=S.targets||[],ch=S.wch||"tgbot",tg=S.tg||{},chName={tgbot:"Telegram-Bot",telegram:"Telegram (CallMeBot)",whatsapp:"WhatsApp",email:"E-Mail"},ml=S.mail||{};
     h+=`<div class="card"><h3>Benachrichtigungen aufs Handy</h3><p class="muted small">Bei jedem Feedback und/oder jeder Weinbestellung schickt die App eine Nachricht an die hier eingetragenen Empfänger – an einzelne Personen oder an eine ganze Telegram-Gruppe (z.B. «OK Herrenabend»).</p>
@@ -2059,7 +2061,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.46"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.47"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2201,10 +2203,19 @@ async function fotoFn(body){const r=await fetch(FOTO_FN,{method:"POST",headers:{
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Fehler "+r.status));return j}
 const fotoMayUp=()=>LIVE&&!!S.meObj&&(S.meObj.angemeldet||S.isOkUser);
 async function fotoLoad(force){if(!LIVE||!S.code)return;if(S.fotoBusy)return;if(!force&&S.fotoAt&&Date.now()-S.fotoAt<60000)return;S.fotoBusy=true;
-  try{S.fotos=await rpc("ha_photos",{p_code:S.code})||[];S.fotoAt=Date.now();S.fotoUrls=S.fotoUrls||{};
-    const need=S.fotos.map(f=>f.thumb||f.path).filter(p=>!S.fotoUrls[p]);
-    for(let i=0;i<need.length;i+=150){const j=await fotoFn({action:"urls",paths:need.slice(i,i+150)});Object.assign(S.fotoUrls,j.urls||{})}}
-  catch(e){toast(e.message)}finally{S.fotoBusy=false}if(route()==="fotos")render()}
+  try{const n0=S.fotos?S.fotos.length:-1;S.fotos=await rpc("ha_photos",{p_code:S.code})||[];S.fotoAt=Date.now();S.fotoUrls=S.fotoUrls||{};
+    if(S.fotos.length!==n0||!S.fotoPick)S.fotoPick=[...S.fotos].sort(()=>Math.random()-.5).slice(0,6).map(f=>f.id)}
+  catch(e){if(route()==="fotos")toast(e.message)}finally{S.fotoBusy=false}if(["fotos","start"].includes(route()))render()}
+/* signierte Links nur für die gerade sichtbaren Vorschaubilder holen */
+function fotoNeed(paths){S.fotoUrls=S.fotoUrls||{};S.fotoAsk=S.fotoAsk||new Set();const need=paths.filter(p=>p&&!S.fotoUrls[p]&&!S.fotoAsk.has(p));if(!need.length)return;need.forEach(p=>S.fotoAsk.add(p));
+  (async()=>{for(let i=0;i<need.length;i+=150){const j=await fotoFn({action:"urls",paths:need.slice(i,i+150)});Object.assign(S.fotoUrls,j.urls||{})}})().catch(()=>need.forEach(p=>S.fotoAsk.delete(p))).then(()=>{if(["fotos","start"].includes(route()))render()})}
+function fotoStrip(){if(!LIVE||APP_MODE==="vorab"&&!S.isOkUser)return"";if(!S.fotos)fotoLoad(true);else fotoLoad(false);
+  const fs=(S.fotos||[]),pick=(S.fotoPick||[]).map(id=>fs.find(f=>f.id===id)).filter(Boolean),u=S.fotoUrls||{},up=fotoMayUp();
+  if(!pick.length)return`<button class="card" data-act="go" data-r="fotos" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer"><span style="font-size:30px">📸</span><span><b>Fotoalbum – Impressionen des Abends</b><br><span class="small muted">${up?"Lade deine schönsten Fotos vom Abend hoch und schau dir die Bilder der anderen an.":"Fotos vom Abend ansehen."}</span></span></button>`;
+  fotoNeed(pick.map(f=>f.thumb||f.path));
+  return`<div class="card"><div class="row between"><h3 style="margin:0">📸 Impressionen des Abends</h3><span class="small muted">${fs.length} Foto${fs.length===1?"":"s"}</span></div>
+    <div class="fstrip">${pick.map(f=>{const s=u[f.thumb||f.path];return`<button class="fph" data-act="fotoview" data-id="${f.id}" data-all="1" aria-label="Foto von ${esc(f.by)}">${s?`<img src="${s}" alt="" loading="lazy">`:`<span>📷</span>`}</button>`}).join("")}</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="go" data-r="fotos">Alle Fotos ansehen</button>${up?`<label class="btn sm" style="cursor:pointer">＋ Fotos hochladen<input id="fotofile" type="file" accept="image/*" multiple hidden></label>`:""}</div></div>`}
 async function fotoUrl(p){S.fotoUrls=S.fotoUrls||{};if(!S.fotoUrls[p]){const j=await fotoFn({action:"urls",paths:[p]});Object.assign(S.fotoUrls,j.urls||{})}return S.fotoUrls[p]}
 function fotoScale(file,max,q){return new Promise(async(res,rej)=>{try{let bmp;
     try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){bmp=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)})}
@@ -2235,19 +2246,19 @@ function vFotos(){
   h+=`<div class="row" style="margin:0 0 10px"><button class="chip ${S.fotoMine?"":"on"}" data-act="fotomine" data-v="0">Alle (${all.length})</button>${mine.length?`<button class="chip ${S.fotoMine?"on":""}" data-act="fotomine" data-v="1">Meine (${mine.length})</button>`:""}<button class="btn ghost sm" data-act="fotoreload" style="margin-left:auto">↻ Aktualisieren</button></div>`;
   if(!S.fotos)h+=`<p class="muted">Fotos werden geladen …</p>`;
   else if(!list.length)h+=`<div class="card soft" style="text-align:center"><p style="font-size:40px;margin:6px 0">📷</p><p class="muted" style="margin:0">${all.length?"Du hast noch keine Fotos hochgeladen.":"Noch keine Fotos – sei der Erste!"}</p></div>`;
-  else h+=`<div class="fgal">${list.map(f=>{const s=u[f.thumb||f.path];return`<button class="fph" data-act="fotoview" data-id="${f.id}" aria-label="Foto von ${esc(f.by)}">${s?`<img src="${s}" alt="" loading="lazy">`:`<span>📷</span>`}</button>`}).join("")}</div>`;
+  else{fotoNeed(list.map(f=>f.thumb||f.path));h+=`<div class="fgal">${list.map(f=>{const s=u[f.thumb||f.path];return`<button class="fph" data-act="fotoview" data-id="${f.id}" aria-label="Foto von ${esc(f.by)}">${s?`<img src="${s}" alt="" loading="lazy">`:`<span>📷</span>`}</button>`}).join("")}</div>`}
   return h}
-async function fotoView(id){const ls=(S.fotoMine?(S.fotos||[]).filter(f=>f.own):(S.fotos||[])),i=ls.findIndex(f=>f.id===id),f=ls[i];if(!f)return;
+async function fotoView(id,all){const ls=(S.fotoMine&&!all?(S.fotos||[]).filter(f=>f.own):(S.fotos||[])),i=ls.findIndex(f=>f.id===id),f=ls[i];if(!f)return;
   let src;try{src=await fotoUrl(f.path)}catch(e){return toast(e.message)}
   const dt=new Date(f.at).toLocaleString("de-CH",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
   modal(`<img src="${src}" alt="" style="width:100%;max-height:68vh;object-fit:contain;border-radius:10px;background:#000;display:block">
     <div class="row between" style="margin-top:10px"><div class="small"><b>${esc(f.by)}</b> · ${dt}<br><span class="muted">${i+1} von ${ls.length}</span></div>
-    <div class="row">${ls.length>1?`<button class="btn sm" data-act="fotoview" data-id="${ls[(i-1+ls.length)%ls.length].id}" aria-label="vorheriges">‹</button><button class="btn sm" data-act="fotoview" data-id="${ls[(i+1)%ls.length].id}" aria-label="nächstes">›</button>`:""}</div></div>
+    <div class="row">${ls.length>1?`<button class="btn sm" data-act="fotoview" data-all="${all?1:0}" data-id="${ls[(i-1+ls.length)%ls.length].id}" aria-label="vorheriges">‹</button><button class="btn sm" data-act="fotoview" data-all="${all?1:0}" data-id="${ls[(i+1)%ls.length].id}" aria-label="nächstes">›</button>`:""}</div></div>
     <div class="row" style="margin-top:10px"><a class="btn sm" href="${src}" download target="_blank" rel="noopener">⬇ Herunterladen</a>${f.own||S.isOkUser?`<button class="btn sm ghost" data-act="fotodel" data-id="${f.id}">🗑 Löschen</button>`:""}<button class="btn sm ghost" data-act="close" style="margin-left:auto">Schliessen</button></div>`)}
 Object.assign(A,{
   fotomine:d=>{S.fotoMine=d.v==="1";render()},
   fotoreload:()=>fotoLoad(true),
-  fotoview:d=>fotoView(d.id),
+  fotoview:d=>fotoView(d.id,d.all==="1"),
   fotodel:d=>{if(!confirm("Foto löschen?"))return;fotoFn({action:"delete",id:d.id}).then(()=>{closeModal();toast("Foto gelöscht");return fotoLoad(true)}).catch(e=>toast(e.message))}});
 document.addEventListener("change",e=>{if(e.target.id==="fotofile"&&e.target.files&&e.target.files.length){const fl=[...e.target.files];e.target.value="";fotoUpload(fl)}});
 /* Vorabversion: Feedback ebenfalls in die Datenbank (mit dem persönlichen Code) */
@@ -2374,6 +2385,46 @@ A.okchefs=()=>{const intro=S.seatsVisible?`Die Tischeinteilung für den ${EVENT.
   modal(`<h2>Tischchefs informieren</h2><p class="small muted">Jeder Tischchef erhält eine E-Mail mit dem Stand seiner Tischgruppe: angemeldet, noch nicht angemeldet, entschuldigt – plus seinen persönlichen Link zur App. ${S.seatsVisible?"Da die Tischeinteilung freigeschaltet ist, steht bei jeder Person auch Tisch und Platz.":"Tisch und Platz werden nicht erwähnt (erst nach dem Freischalten der Tischeinteilung)."}</p>
     <div style="display:grid;gap:6px">${fromSel("ocF")}<label class="small muted">Einleitung (optional)</label><textarea id="ocI" class="input" rows="5">${esc(intro)}</textarea><div id="ocres"></div>
     <div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-act="close">Abbrechen</button><button class="btn" data-act="okchefsgo" data-t="1">Testmail an mich (1. Gruppe)</button><button class="btn primary" data-act="okchefsgo">An alle Tischchefs</button></div></div>`)};
+/* OK: Info-Mail an alle angemeldeten Teilnehmer (admin_mail_teilnehmer) – z.B. bei der Veröffentlichung der Event-Version */
+const ALLINFO_SUBJ=()=>`${EVENT.nr}. Herrenabend – deine Herrenabend-App ist bereit`;
+const ALLINFO_TEXT=()=>`Lieber {vorname}
+
+Am ${EVENT.datum} ist es so weit: der ${EVENT.nr}. Herrenabend des Männerchors Thun in der ${EVENT.ort.split(",")[0]}. Ab sofort ist die Herrenabend-App mit allen Details für dich offen.
+
+Dein Platz: {platz}
+Dein persönlicher Zugang: {link}
+(Code: {code} – bitte nicht weitergeben)
+
+Das findest du in der App:
+– Deinen Tisch und Platz im Saalplan und wer an deinem Tisch sitzt
+– Programm und Ablauf des Abends
+– Menu und Weinkarte – den Wein bestellt dein Tischchef direkt in der App
+– Apéro ab ${EVENT.apero} Uhr, ${EVENT.aperoOrt} – melde dich in der App an
+– Liedtexte zum Mitsingen
+– Fotoalbum: Lade am Abend deine schönsten Fotos hoch und schau dir die Impressionen der anderen an
+– Feedback direkt ans OK und nach dem Anlass eine kurze Umfrage
+– Wichtige Nummern (Notfall, Taxi)
+
+Tipp: Speichere die App auf dem Home-Bildschirm deines Handys – iPhone: in Safari «Teilen» → «Zum Home-Bildschirm», Android: Menü ⋮ → «App installieren» bzw. «Zum Startbildschirm». So hast du sie am Abend mit einem Tipp zur Hand.
+
+Kleiderordnung: ${EVENT.dress}.
+
+Wir freuen uns auf einen unvergesslichen Abend mit dir!
+
+Herzliche Grüsse
+OK Herrenabend
+Männerchor Thun`;
+A.okallinfo=()=>{modal(`<h2>Info-Mail an alle Teilnehmer</h2><p class="small muted">Persönliche E-Mail an jeden angemeldeten Teilnehmer. Platzhalter: {vorname}, {name}, {gruppe}, {platz} (z.B. «Tisch 8, Platz 117»), {link}, {code}. Zuerst die Testmail an dich schicken und prüfen.</p>
+    <div id="aistat" class="small muted" style="margin:0 0 8px">Zahlen werden geladen …</div>
+    <div style="display:grid;gap:6px">${fromSel("aiF")}<label class="small muted">Betreff</label><input id="aiS" class="input" value="${esc(ALLINFO_SUBJ())}">
+    <label class="small muted">Text</label><textarea id="aiT" class="input" rows="14">${esc(ALLINFO_TEXT())}</textarea>
+    <label class="row small"><input type="checkbox" id="aiN" checked> nur an Teilnehmer, die diese Mail noch nicht erhalten haben (z.B. Nachmeldungen)</label><div id="aires"></div>
+    <div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-act="close">Abbrechen</button><button class="btn" data-act="okallgo" data-t="1">Testmail an mich</button><button class="btn primary" data-act="okallgo">An alle Teilnehmer senden</button></div></div>`);
+  rpc("admin_mail_teilnehmer_info",{p_code:S.code}).then(j=>{const el=$("#aistat");if(el)el.innerHTML=`<b>${j.angemeldet}</b> angemeldet · <b>${j.mit_mail}</b> mit E-Mail · <b>${j.schon}</b> haben die Mail schon erhalten${j.ich_mail?"":" · ⚠ für dich ist keine E-Mail hinterlegt (Testmail nicht möglich)"}`}).catch(()=>{})};
+A.okallgo=d=>{const test=d.t==="1",nur=$("#aiN").checked;
+  if(!test&&!confirm(`Info-Mail jetzt an alle angemeldeten Teilnehmer${nur?", die sie noch nicht erhalten haben,":""} senden?`))return;
+  $("#aires").innerHTML=`<div class="note">⏳ wird gesendet …</div>`;
+  rpc("admin_mail_teilnehmer",{p_code:S.code,p_subject:$("#aiS").value,p_text:$("#aiT").value,p_test:test,p_from:fromVal("aiF"),p_nur_neue:nur}).then(j=>{$("#aires").innerHTML=`<div class="okmsg">✓ ${test?"Testmail an dich gesendet":j.sent+" Teilnehmer informiert"+(j.skipped?` · ${j.skipped} hatten sie schon`:"")}${j.ohne_mail&&j.ohne_mail.length?`<br><span class="small">ohne E-Mail (${j.ohne_mail.length}) – bitte anders informieren: ${esc(j.ohne_mail.join(", "))}</span>`:""}</div>`}).catch(e=>{$("#aires").innerHTML=`<div class="note">${esc(e.message)}</div>`})};
 A.okchefsgo=d=>{const test=d.t==="1";if(!test&&!confirm("Allen Tischchefs den Stand ihrer Tischgruppe mailen?"))return;
   rpc("admin_mail_chefs",{p_code:S.code,p_intro:$("#ocI").value,p_test:test,p_from:fromVal("ocF")}).then(j=>{$("#ocres").innerHTML=`<div class="okmsg">✓ ${test?"Testmail an dich gesendet":j.sent+" Tischchefs informiert"}${j.ohne_mail&&j.ohne_mail.length?`<br><span class="small">ohne E-Mail: ${esc(j.ohne_mail.join(", "))}</span>`:""}</div>`}).catch(e=>{$("#ocres").innerHTML=`<div class="note">${esc(e.message)}</div>`})};
 A.seatslock=()=>{const on=!S.seatsLocked;if(!confirm(on?"Tischeinteilung fixieren?\n\nAb jetzt wird niemand mehr automatisch umgesetzt. Neue Teilnehmer bleiben ohne Platz und werden separat platziert.":"Fixierung aufheben?\n\nDanach kann die App beim Import und mit «Neu verteilen» wieder Plätze ändern."))return;rpc("admin_set_setting",{p_code:S.code,p_key:"seats_locked",p_value:on}).then(()=>{S.seatsLocked=on;toast(on?"Tischeinteilung fixiert":"Fixierung aufgehoben");render()}).catch(e=>toast(e.message))};
