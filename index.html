@@ -1881,6 +1881,8 @@ function vAdminAlt(){
   if(LIVE)h+=`<div class="card"><h3>Tischgruppen mit Webling abgleichen</h3><p class="muted small">Massgebend ist die <b>Webling-Gruppe</b> unter «Herrenabendtische» (z.B. Junioren), nicht das Feld «Herrenabend-Tisch». Wer in Webling die Gruppe gewechselt hat, kommt hier in die neue Tischgruppe; sein Platz wird frei und neu vergeben. Läuft beim Teilnehmer-Import automatisch mit.</p><button class="btn sm primary" data-act="wtsync">Abgleich prüfen</button> <button class="btn sm" data-act="wback">App → Webling zurückschreiben (Gruppe, Tisch, Platz) …</button> <button class="btn sm" data-act="grpclean">Leere Gruppen löschen …</button><div id="wtres" style="margin-top:8px"></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischchefs informieren</h3><p class="muted small">Jedem Tischchef per E-Mail den Stand der Anmeldungen seiner Tischgruppe schicken (angemeldet, noch nicht angemeldet, entschuldigt). Die Tischchefs können die noch nicht Angemeldeten danach in der App per E-Mail erinnern (Factsheet). Oder eine freie Info-Mail – z.B. über die Funktionen der App – mit persönlichem Link und Code.</p><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm primary" data-act="okchefs">✉️ Stand an die Tischchefs mailen …</button><button class="btn sm" data-act="okchefinfo">✉️ Info-Mail mit Link & Code …</button></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><div class="row"><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button><button class="btn sm" data-act="go" data-r="push">🔔 Push-Mitteilung senden</button><button class="btn sm" data-act="okohne">📋 Ohne E-Mail: Liste an die Tischchefs …</button></div></div>`;
+  if(LIVE)h+=`<div class="card"><h3>Webling-Abgleich: Codes &amp; E-Mail-Adressen</h3><p class="muted small">1. Prüfen, wer in Webling noch keinen «Login-Code für App» hat und wer neu eine E-Mail-Adresse hat. 2. Codes erzeugen (Code + persönlicher Link werden in Webling eingetragen) und neue E-Mail-Adressen in die App übernehmen. 3. Angemeldeten, die die Info-Mail noch nicht erhalten haben, die Info-Mail senden.</p>
+    <div class="row"><button class="btn sm" data-act="wabgl">1. In Webling prüfen</button></div><div id="wabres" style="margin-top:8px"></div></div>`;
   if(LIVE&&S.stats)h+=`<div class="card soft small"><b>Live-Datenbank:</b> ${S.stats.members} Mitglieder · ${S.stats.with_code} mit Zugangscode · ${S.stats.angemeldet} angemeldet <button class="btn sm ghost" data-act="reload">aktualisieren</button></div>`;
   if(LIVE){const ts=S.targets||[],ch=S.wch||"tgbot",tg=S.tg||{},chName={tgbot:"Telegram-Bot",telegram:"Telegram (CallMeBot)",whatsapp:"WhatsApp",email:"E-Mail"},ml=S.mail||{};
     h+=`<div class="card"><h3>Benachrichtigungen aufs Handy</h3><p class="muted small">Bei jedem Feedback und/oder jeder Weinbestellung schickt die App eine Nachricht an die hier eingetragenen Empfänger – an einzelne Personen oder an eine ganze Telegram-Gruppe (z.B. «OK Herrenabend»).</p>
@@ -2084,7 +2086,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.56"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.57"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2455,6 +2457,23 @@ A.okallgo=d=>{const test=d.t==="1",nur=$("#aiN").checked;
   if(!test&&!confirm(`Info-Mail jetzt an alle angemeldeten Teilnehmer${nur?", die sie noch nicht erhalten haben,":""} senden?`))return;
   $("#aires").innerHTML=`<div class="note">⏳ wird gesendet …</div>`;
   rpc("admin_mail_teilnehmer",{p_code:S.code,p_subject:$("#aiS").value,p_text:$("#aiT").value,p_test:test,p_from:fromVal("aiF"),p_nur_neue:nur}).then(j=>{$("#aires").innerHTML=`<div class="okmsg">✓ ${test?"Testmail an dich gesendet":j.sent+" Teilnehmer informiert"+(j.skipped?` · ${j.skipped} hatten sie schon`:"")}${j.ohne_mail&&j.ohne_mail.length?`<br><span class="small">ohne E-Mail (${j.ohne_mail.length}) – bitte anders informieren: ${esc(j.ohne_mail.join(", "))}</span>`:""}</div>`}).catch(e=>{$("#aires").innerHTML=`<div class="note">${esc(e.message)}</div>`})};
+/* OK: Webling-Abgleich – fehlende Codes erzeugen (action codes) und neue E-Mail-Adressen übernehmen (action emails) */
+const wFn=async body=>{const r=await fetch(SUPA.url+"/functions/v1/chor-webling",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.key},body:JSON.stringify({code:S.code,...body})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Fehler "+r.status));return j};
+A.wabgl=async()=>{const el=$("#wabres");el.innerHTML=`<div class="note">⏳ Webling wird gelesen – das dauert rund eine Minute …</div>`;
+  try{const[c,m]=await Promise.all([wFn({action:"codes",dry:true}),wFn({action:"emails",dry:true})]);S.wab={c,m};
+    const oc=c.ohne_code||[];
+    el.innerHTML=`<p class="small" style="margin:0 0 4px"><b>${oc.length}</b> von ${c.total} Mitgliedern in Webling ohne Code${c.verstorben?` <span class="muted">(${c.verstorben} Verstorbene ausgelassen)</span>`:""}</p>
+      ${oc.length?`<div class="scroll small" style="max-height:180px;overflow:auto;margin-bottom:8px">${oc.map(x=>`<div>${esc(x.name)} ${esc(x.vorname)} <span class="muted">· ${x.aktiv?"aktiver Sänger → Chor-App":"Herrenabend-App"}${x.email?"":" · ohne E-Mail"}</span></div>`).join("")}</div>`:""}
+      <p class="small" style="margin:0 0 4px"><b>${m.neu}</b> neue E-Mail-Adressen aus Webling${m.verknuepft?` · ${m.verknuepft} Personen über den Namen mit Webling verknüpft`:""}; davon <b>${m.neu_teilnehmer}</b> angemeldete Teilnehmer, die die Info-Mail noch nicht haben${(m.teilnehmer||[]).length?`: ${esc(m.teilnehmer.join(", "))}`:""}.</p>
+      ${oc.length||m.neu?`<button class="btn sm primary" data-act="wabglgo">2. Codes erzeugen &amp; E-Mail-Adressen übernehmen</button>`:`<div class="okmsg">✓ Nichts zu tun.</div>`}`}
+  catch(e){el.innerHTML=`<div class="note">${esc(e.message)}</div>`}};
+A.wabglgo=async()=>{const w=S.wab||{c:{},m:{}},n=(w.c.ohne_code||[]).length;if(!confirm(`${n?`Für ${n} Mitglieder Code und Link erzeugen und in Webling eintragen`:""}${n&&w.m.neu?" und ":""}${w.m.neu?`${w.m.neu} E-Mail-Adressen in die App übernehmen`:""}?`))return;
+  const el=$("#wabres");el.innerHTML=`<div class="note">⏳ wird ausgeführt …</div>`;
+  try{const c=n?await wFn({action:"codes"}):{geschrieben:0,fehler:[]};const m=await wFn({action:"emails"});await loadLive();
+    const info=await rpc("admin_mail_teilnehmer_info",{p_code:S.code}).catch(()=>null);const offen=info?Math.max(0,info.mit_mail-info.schon):null;
+    el.innerHTML=`<div class="okmsg">✓ ${c.geschrieben} Codes in Webling eingetragen${c.neu_angelegt?`, ${c.neu_angelegt} Personen neu in der App`:""} · ${m.neu} E-Mail-Adressen übernommen.</div>${(c.fehler||[]).length?`<div class="note small">Nicht geschrieben:<br>${c.fehler.map(esc).join("<br>")}</div>`:""}
+      ${offen?`<p class="small" style="margin:8px 0 4px"><b>${offen}</b> angemeldete Teilnehmer mit E-Mail haben die Info-Mail noch nicht erhalten.</p><button class="btn sm primary" data-act="okallinfo">3. Info-Mail an diese senden …</button>`:`<p class="small muted" style="margin:8px 0 0">Alle angemeldeten Teilnehmer mit E-Mail haben die Info-Mail bereits erhalten.</p>`}`}
+  catch(e){el.innerHTML=`<div class="note">${esc(e.message)}</div>`}};
 /* OK: Teilnehmer ohne E-Mail – Liste pro Tischgemeinschaft, per Mail an den jeweiligen Tischchef */
 const OHNE_SUBJ=()=>`${EVENT.nr}. Herrenabend – bitte informieren: Leute deiner Tischgemeinschaft ohne E-Mail`;
 const OHNE_TEXT=()=>`Lieber {vorname}
