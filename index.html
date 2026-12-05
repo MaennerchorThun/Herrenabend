@@ -912,7 +912,7 @@ function adminPeople(){
   const pt=S.pTab||"wechsel",tb=(k,l)=>`<button class="chip ${pt===k?"on":""}" data-act="ptab" data-k="${k}" style="cursor:pointer">${l}</button>`;
   const glist=`<datalist id="gcglist">${[...S.groups].sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option value="${esc(g.name)}">`).join("")}</datalist>`;
   return`<div class="card" style="border-color:var(--brand)"><h3 style="margin:0 0 8px">Teilnehmer bearbeiten</h3>
-    <div class="chips" style="margin-bottom:10px">${tb("wechsel","⇄ Gruppenwechsel")}${tb("neu","➕ Zusätzlich anmelden")}${tb("ab","✉️ Abmelden / entschuldigen")}</div>
+    <div class="chips" style="margin-bottom:10px">${tb("wechsel","⇄ Gruppenwechsel")}${tb("neu","➕ Zusätzlich anmelden")}${tb("ab","✉️ Abmelden / entschuldigen")}${tb("gaeste","⭐ Geladene Gäste")}</div>
     ${pt==="wechsel"?`<p class="small muted" style="margin:0 0 6px">Person in eine andere Tischgemeinschaft verschieben. Ein neuer Name legt eine neue Gruppe an. Danach mit «App → Webling zurückschreiben» (Einstellungen) auch in Webling nachführen.</p>
     <div style="display:grid;gap:6px"><input id="gcp" class="input" list="gcplist" placeholder="Person: Name Vorname" autocomplete="off"><datalist id="gcplist">${ps.map(p=>`<option value="${esc(p.name+" "+p.vorname)}">`).join("")}</datalist>
     <input id="gcg" class="input" list="gcglist" placeholder="neue Tischgemeinschaft" autocomplete="off">${glist}
@@ -926,6 +926,11 @@ function adminPeople(){
     <input id="apg" class="input" list="gcglist" placeholder="Gruppe (z.B. Gästetisch)" value="Gästetisch">${glist}</div>
     <input id="apf" class="input" placeholder="Funktion (optional, z.B. Gemeinderat Stadt Thun)" style="margin-top:8px">
     <button class="btn sm primary" style="margin-top:8px" data-act="addperson">Gast hinzufügen</button>`
+    :pt==="gaeste"?(()=>{const gs=ps.filter(p=>p.typ==="ehrengast"||p.typ==="sponsor").sort((a,b)=>(a.typ===b.typ?0:a.typ==="ehrengast"?-1:1)||byName(a,b));
+      const opt=v=>Object.entries(TYP).map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${l}</option>`).join("");
+      return`<p class="small muted" style="margin:0 0 6px">In der App unter «Geladene Gäste» erscheinen nur die <b>Ehrengäste</b> (mit Funktion). Sponsorgäste werden dort nicht angezeigt. Typ und Funktion hier ändern und pro Zeile speichern. Neue Gäste, die nicht in Webling sind: Register «Zusätzlich anmelden».</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><input id="gsp" class="input" list="gcplist3" placeholder="Angemeldete Person als Ehrengast markieren: Name Vorname" autocomplete="off" style="flex:1;min-width:200px"><datalist id="gcplist3">${ps.filter(p=>p.typ!=="ehrengast").map(p=>`<option value="${esc(p.name+" "+p.vorname)}">`).join("")}</datalist><button class="btn sm" data-act="gstadd">Als Ehrengast</button></div>
+      ${gs.length?`<table class="t">${gs.map(p=>`<tr><td><b>${esc(p.name+" "+p.vorname)}</b><div class="small muted">${esc(G(p.gruppe)?.name||"ohne Gruppe")}</div></td><td><select id="gt_${p.id}" class="input" style="min-width:130px">${opt(p.typ)}</select></td><td><input id="gf_${p.id}" class="input" value="${esc(p.funktion||"")}" placeholder="Funktion"></td><td style="text-align:right"><button class="btn sm" data-act="gstsave" data-p="${p.id}">Speichern</button></td></tr>`).join("")}</table>`:`<p class="small muted">Keine Gäste erfasst.</p>`}`})()
     :`<p class="small muted" style="margin:0 0 6px">Anmeldung aufheben: Tisch, Platz und Apéro werden frei, in Webling wird «Teilnahme Herrenabend» auf «${EVENT_YEAR} Nein» gesetzt. Auch direkt in der Liste unten mit «entschuldigen».</p>
     <div class="row" style="gap:6px;flex-wrap:wrap"><input id="abp" class="input" list="gcplist2" placeholder="Person: Name Vorname" autocomplete="off" style="flex:1;min-width:200px"><datalist id="gcplist2">${ps.map(p=>`<option value="${esc(p.name+" "+p.vorname)}">`).join("")}</datalist><button class="btn sm primary" data-act="pabname">Entschuldigen</button></div>
     <div class="row between" style="margin-top:12px"><b class="small">Entschuldigt${S.abgList?` (${S.abgList.length})`:""}</b><button class="btn sm" data-act="pablist">${S.abgList?"aktualisieren":"anzeigen"}</button></div>
@@ -1142,7 +1147,7 @@ const SECTIONS=[
   {r:"saal",ic:"🪑",l:"Saalplan",d:"Tische & Plätze",ev:1},
   {r:"apero",ic:"🍺",l:"Apéro",d:"deiner Tischgemeinschaft"},
   {r:"push",ic:"🔔",l:"Mitteilungen",d:"Infos des OK aufs Handy",ev:1},
-  {r:"gaeste",ic:"⭐",l:"Geladene Gäste",d:"Ehren- & Sponsorgäste",ev:1},
+  {r:"gaeste",ic:"⭐",l:"Geladene Gäste",d:"Ehrengäste",ev:1},
   {r:"menu",ic:"🍽️",l:"Menu",d:"Catering"},
   {r:"programm",ic:"🕕",l:"Programm",d:"Ablauf des Abends"},
   {r:"lieder",ic:"🎵",l:"Gesangsrepertoire",d:"Lieder & Mitsingen"},
@@ -1416,8 +1421,9 @@ function renderPeople(){
 function vGaeste(){
   const sec=(title,ps)=>ps.length?`<div class="sec-h"><h2>${title} (${ps.length})</h2></div><div class="grid g2">${ps.sort(byName).map(p=>`<div class="card" style="margin:0"><div class="row"><div class="av e">${ini(p)}</div><div><b>${esc(full(p))}</b><div class="small muted">${esc(p.funktion||(G(p.gruppe)?"Gruppe "+G(p.gruppe).name:""))}</div></div></div>
     <div class="chips" style="margin-top:10px"><span class="chip">${p.tisch?esc(T(p.tisch).short):"Tisch folgt"}${p.platz?" · Platz "+p.platz:""}</span>${S.apero.has(p.id)?`<span class="chip g">Apéro ✓</span>`:""}</div></div>`).join("")}</div>`:"";
-  return back()+`<h1>Geladene Gäste</h1><p class="muted">Ehrengäste am Gästetisch und Sponsorgäste</p>`+
-    sec("Ehrengäste",S.people.filter(p=>p.typ==="ehrengast"))+sec("Sponsorgäste",S.people.filter(p=>p.typ==="sponsor"));
+  return back()+`<h1>Geladene Gäste</h1><p class="muted">Unsere Ehrengäste am Gästetisch</p>`+
+    (sec("Ehrengäste",S.people.filter(p=>p.typ==="ehrengast"))||`<p class="muted small">Die Gästeliste folgt.</p>`)+
+    (S.role==="ok"?`<p class="small muted">Nur für das OK sichtbar: Bearbeiten unter Verwaltung → Teilnehmer → «Teilnehmer bearbeiten» → «⭐ Geladene Gäste».</p>`:"");
 }
 
 function vAperoVorab(){
@@ -2066,7 +2072,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.51"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.52"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2575,6 +2581,9 @@ A.pab=async d=>{const p=P(d.p);if(!p)return;const chef=isChef(p);
   if(!confirm(`${p.vorname} ${p.name} entschuldigen?\n\nDie Anmeldung wird aufgehoben, Tisch und Platz werden frei.${chef?"\n\nAchtung: Er ist Tischchef – bitte danach einen neuen Tischchef bestimmen.":""}\nIn Webling wird «Teilnahme Herrenabend» auf «${EVENT_YEAR} Nein» gesetzt.`))return;
   try{await rpc("admin_abmelden",{p_code:S.code,p_person:p.id,p_ab:true});const w=await weblingTeilnahme(p.id,false);S.abgList=null;await loadLive();render();
     toast(`${p.vorname} ${p.name} entschuldigt${w?" – Webling: "+w:" (auch in Webling)"}`)}catch(e){toast(e.message)}};
+A.gstsave=d=>{const t=$("#gt_"+d.p).value,f=$("#gf_"+d.p).value;call("admin_set_typ",{p_person:d.p,p_typ:t,p_funktion:f},"Gespeichert").catch(()=>{})};
+A.gstadd=()=>{const q=$("#gsp").value.trim().toLowerCase();const p=S.people.find(x=>(x.name+" "+x.vorname).toLowerCase()===q);if(!p)return toast("Person nicht gefunden – bitte aus der Liste wählen");
+  call("admin_set_typ",{p_person:p.id,p_typ:"ehrengast",p_funktion:p.funktion||""},`${full(p)} ist jetzt Ehrengast`).catch(()=>{})};
 A.ptab=d=>{S.pTab=d.k;if(d.k==="ab"&&!S.abgList)A.pablist();else render()};
 A.pabname=()=>{const v=($("#abp")?.value||"").trim().toLowerCase();if(!v)return toast("Bitte eine Person wählen");
   const p=S.people.find(x=>(x.name+" "+x.vorname).toLowerCase()===v)||S.people.find(x=>(x.vorname+" "+x.name).toLowerCase()===v);if(!p)return toast("Person nicht gefunden – bitte aus der Liste wählen");A.pab({p:p.id})};
