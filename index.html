@@ -2086,7 +2086,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.57"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.58"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2460,12 +2460,13 @@ A.okallgo=d=>{const test=d.t==="1",nur=$("#aiN").checked;
 /* OK: Webling-Abgleich – fehlende Codes erzeugen (action codes) und neue E-Mail-Adressen übernehmen (action emails) */
 const wFn=async body=>{const r=await fetch(SUPA.url+"/functions/v1/chor-webling",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.key},body:JSON.stringify({code:S.code,...body})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Fehler "+r.status));return j};
 A.wabgl=async()=>{const el=$("#wabres");el.innerHTML=`<div class="note">⏳ Webling wird gelesen – das dauert rund eine Minute …</div>`;
-  try{const[c,m]=await Promise.all([wFn({action:"codes",dry:true}),wFn({action:"emails",dry:true})]);S.wab={c,m};
-    const oc=c.ohne_code||[];
+  try{const[c,m,info]=await Promise.all([wFn({action:"codes",dry:true}),wFn({action:"emails",dry:true}),rpc("admin_mail_teilnehmer_info",{p_code:S.code}).catch(()=>null)]);S.wab={c,m};
+    const oc=c.ohne_code||[],offen=info?Math.max(0,info.mit_mail-info.schon):0;
     el.innerHTML=`<p class="small" style="margin:0 0 4px"><b>${oc.length}</b> von ${c.total} Mitgliedern in Webling ohne Code${c.verstorben?` <span class="muted">(${c.verstorben} Verstorbene ausgelassen)</span>`:""}</p>
       ${oc.length?`<div class="scroll small" style="max-height:180px;overflow:auto;margin-bottom:8px">${oc.map(x=>`<div>${esc(x.name)} ${esc(x.vorname)} <span class="muted">· ${x.aktiv?"aktiver Sänger → Chor-App":"Herrenabend-App"}${x.email?"":" · ohne E-Mail"}</span></div>`).join("")}</div>`:""}
       <p class="small" style="margin:0 0 4px"><b>${m.neu}</b> neue E-Mail-Adressen aus Webling${m.verknuepft?` · ${m.verknuepft} Personen über den Namen mit Webling verknüpft`:""}; davon <b>${m.neu_teilnehmer}</b> angemeldete Teilnehmer, die die Info-Mail noch nicht haben${(m.teilnehmer||[]).length?`: ${esc(m.teilnehmer.join(", "))}`:""}.</p>
-      ${oc.length||m.neu?`<button class="btn sm primary" data-act="wabglgo">2. Codes erzeugen &amp; E-Mail-Adressen übernehmen</button>`:`<div class="okmsg">✓ Nichts zu tun.</div>`}`}
+      ${oc.length||m.neu?`<button class="btn sm primary" data-act="wabglgo">2. Codes erzeugen &amp; E-Mail-Adressen übernehmen</button>`:`<div class="okmsg">✓ Alle Codes vorhanden, alle E-Mail-Adressen aus Webling sind in der App.</div>`}
+      ${offen?`<p class="small" style="margin:10px 0 4px"><b>${offen}</b> angemeldete Teilnehmer haben eine E-Mail-Adresse in der App, aber die Info-Mail noch nicht erhalten.</p><button class="btn sm" data-act="okallinfo">3. Info-Mail an diese senden …</button>`:""}`}
   catch(e){el.innerHTML=`<div class="note">${esc(e.message)}</div>`}};
 A.wabglgo=async()=>{const w=S.wab||{c:{},m:{}},n=(w.c.ohne_code||[]).length;if(!confirm(`${n?`Für ${n} Mitglieder Code und Link erzeugen und in Webling eintragen`:""}${n&&w.m.neu?" und ":""}${w.m.neu?`${w.m.neu} E-Mail-Adressen in die App übernehmen`:""}?`))return;
   const el=$("#wabres");el.innerHTML=`<div class="note">⏳ wird ausgeführt …</div>`;
