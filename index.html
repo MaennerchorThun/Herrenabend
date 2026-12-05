@@ -1671,7 +1671,7 @@ function weinBody(){
 
 /* ----- Wichtige Nummern (Stand 6.11.2026, Quellen: spitalthun.ch/notfall, search.ch / aataxithun.ch) ----- */
 const NUMMERN=[
-  {h:"Notruf",note:"Bei Lebensgefahr sofort 144 wählen. Standort angeben: ${ORT}.",list:[
+  {h:"Notruf",note:"Im Saal sind zwei Nothelfer des Sanitätsdiensts anwesend. Bei Lebensgefahr sofort 144 wählen. Standort angeben: ${ORT}.",list:[
     {n:"Sanität / Rettungsdienst",t:"144",big:1},{n:"Polizei",t:"117"},{n:"Feuerwehr",t:"118"},{n:"Europäischer Notruf",t:"112"},{n:"Vergiftungen (Tox Info Suisse)",t:"145"}]},
   {h:"Spital und Ärzte",list:[
     {n:"Notfallzentrum Spital Thun",d:"Krankenhausstrasse 12, Thun · 24 Stunden",t:"058 636 99 99"},
@@ -2072,7 +2072,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.54"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.55"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
