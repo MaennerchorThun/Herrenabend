@@ -322,7 +322,7 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
    "vorab": Vorabinformation an alle Mitglieder (ca. 1 Monat vorher) – ohne Teilnehmer, Tische und Personendaten
    "event": Event-Version mit allen Details (ab 1 Woche vorher)
    Zum Testen: URL-Zusatz ?modus=event bzw. ?modus=vorab */
-const APP_MODE="vorab";
+const APP_MODE="event"; /* ab 5.12.2026 Event-Version für alle; nächstes Jahr wieder "vorab" */
 const MODE=(new URLSearchParams(location.search).get("modus")||APP_MODE)==="event"?"event":"vorab";
 const VORAB=MODE==="vorab";
 const EVENT_SWITCH="Samstag, 5. Dezember 2026";
@@ -1140,7 +1140,8 @@ const NAV_VORAB=[NAV[0],NAV[1],{r:"mitglieder",l:"Mitglieder",svg:'<rect x="3" y
 const SECTIONS=[
   {r:"teilnehmer",ic:"👥",l:"Angemeldete",d:"Wer ist dabei?",ev:1},
   {r:"saal",ic:"🪑",l:"Saalplan",d:"Tische & Plätze",ev:1},
-  {r:"apero",ic:"🍺",l:"Apéro",d:"ab 16:00 Halle 0"},
+  {r:"apero",ic:"🍺",l:"Apéro",d:"deiner Tischgemeinschaft"},
+  {r:"push",ic:"🔔",l:"Mitteilungen",d:"Infos des OK aufs Handy",ev:1},
   {r:"gaeste",ic:"⭐",l:"Geladene Gäste",d:"Ehren- & Sponsorgäste",ev:1},
   {r:"menu",ic:"🍽️",l:"Menu",d:"Catering"},
   {r:"programm",ic:"🕕",l:"Programm",d:"Ablauf des Abends"},
@@ -1162,7 +1163,7 @@ const route=()=>(location.hash.replace(/^#\/?/,"")||"start").split("?")[0];
 function go(r){if(route()===r){render();scrollTo(0,0)}else location.hash="#/"+r}
 window.addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 
-const EVENT_ONLY=["saal","teilnehmer","gaeste","umfrage","gruppe","service","admin","fotos"];
+const EVENT_ONLY=["saal","teilnehmer","gaeste","umfrage","gruppe","service","admin","fotos","push"];
 /* Catering-Zugang (Rolle «catering»): Saalplan, Programm, Menu mit Catering-Übersicht/PDF, Apéros, Wein & Service-Board */
 const CAT_ROUTES=["start","saal","programm","menu","service","wein","apero","nummern","mehr"];
 const NAV_CAT=[NAV[0],NAV[1],NAV[2],{r:"menu",l:"Menu",svg:'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1.5-3 4-3 7h3v11"/>'},{r:"service",l:"Service",svg:NAV[3].svg}];
@@ -1174,7 +1175,7 @@ function render(){
   if(r==="gruppe"&&!chefGroup())r="saal";
   if(r==="admin"&&S.role!=="ok")r="start";if(r==="service"&&S.role!=="ok"&&S.role!=="catering")r="start";if(S.role==="catering"&&!CAT_ROUTES.includes(r))r="start";
   if(r!=="factsheet"&&r!=="factsheetok"&&S.factsheet!==undefined)S.factsheet=undefined;
-  const V={chefinfo:vChefInfo,factsheet:vFactsheet,factsheetok:vFactsheet,nummern:vNummern,dieseapp:vDieseApp,start:VORAB?vStartVorab:S.role==="catering"?vStartCat:vStart,programm:vProgramm,saal:vSaal,wein:vWein,mehr:vMehr,teilnehmer:vTeilnehmer,gaeste:vGaeste,apero:vApero,menu:vMenu,fotos:vFotos,lieder:vLieder,feedback:vFeedback,umfrage:vUmfrage,laut:vLaut,mitglieder:vMitglieder,lied:vLied,sponsoren:vSponsoren,kuenstler:vKuenstler,gruppe:vGruppe,service:vService,admin:vAdmin}[r]||vStart;
+  const V={chefinfo:vChefInfo,factsheet:vFactsheet,factsheetok:vFactsheet,nummern:vNummern,dieseapp:vDieseApp,start:VORAB?vStartVorab:S.role==="catering"?vStartCat:vStart,programm:vProgramm,saal:vSaal,wein:vWein,mehr:vMehr,teilnehmer:vTeilnehmer,gaeste:vGaeste,apero:vApero,menu:vMenu,fotos:vFotos,lieder:vLieder,feedback:vFeedback,umfrage:vUmfrage,laut:vLaut,mitglieder:vMitglieder,lied:vLied,sponsoren:vSponsoren,kuenstler:vKuenstler,gruppe:vGruppe,service:vService,admin:vAdmin,push:vPush}[r]||vStart;
   $("#demo").innerHTML=VORAB?`<b>Vorabversion</b> · definitive Version ab 5.12.26`:LIVE?(S.role==="catering"?`<b>Catering</b> · ${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}`:APP_MODE==="vorab"?(S.isOkUser?`<b>Event-Vorschau (nur OK)</b> · <a href="#" data-act="demoview">Teilnehmer-Vorschau</a> · <a href="#" data-act="govorab">zur Vorabversion</a>`:`<b>Event-Vorschau für Tischchefs</b> · ${esc(full(ME()))} · <a href="#" data-act="govorab">zur Vorabversion</a>`):`${EVENT.nr}. Herrenabend · ${esc(full(ME()))}${S.role==="ok"?" · Organisation":S.role==="chef"?" · Gruppenchef":""}`):S.demo?((S.userId?`<b>Teilnehmer-Vorschau</b> · ${esc(full(P(S.userId)))} · <a href="#" data-act="whoami">Person wechseln</a>`:`<b>Teilnehmer-Vorschau</b> (fiktive Daten) · <a href="#" data-act="whoami">Person wählen</a>`)+(APP_MODE==="vorab"&&S.code?` · <a href="#" data-act="okevent">zurück zur OK-Vorschau</a>`:"")):`Importierte Teilnehmer ${S.importInfo?.year||""} · nur in diesem Fenster, nicht gespeichert`;
   $("#app").classList.remove("shake");
   $("#app").innerHTML=V();
@@ -1196,14 +1197,17 @@ function vStart(){
   if(notReg&&!isOk)return h+`<div class="card" style="border-color:var(--accent);background:var(--accent-soft)"><h3>Du bist für den ${EVENT.nr}. Herrenabend nicht angemeldet</h3>
     <p class="small">Möchtest du noch dabei sein? Melde dich beim Herrenabendkassier Hanspeter Gerber: <a href="mailto:herrenabend@mcthun.com">herrenabend@mcthun.com</a>. Die Anmeldung gilt nach Einzahlung der Bankettkarte (CHF ${EVENT.preis}.–).</p>
     <p class="small muted" style="margin:0">Programm, Menu, Weinkarte und alles Weitere findest du trotzdem hier.</p></div><div class="sec-h"><h2>Alles zum Abend</h2></div>${tiles()}`;
-  h+=`<div class="grid g2">`;
+  h+=pushCards()+`<div class="grid g2">`;
   if(!isOk)h+=`<div class="card brand"><p class="eyebrow" style="color:#fff;opacity:.85">Dein Platz</p>
     <h2 style="font-size:1.5rem">${t?`${esc(t.short)}${me.platz?` · Platz ${me.platz}`:""}`:"Tisch folgt"}</h2>
     <p class="muted small" style="margin:0 0 12px">${g?`Gruppe <b>${esc(g.name)}</b>${g.chef&&g.chef!==me.id?` · ${chefLbl(g)} ${esc(full(P(g.chef)))}`:""}`:"Noch keiner Gruppe zugeteilt"}${t&&!me.platz?" · Platz folgt":""}</p>
     ${t&&me.platz?`<button class="btn sm" data-act="showme">Im Saalplan zeigen</button>`:""}</div>`;
-  const ap=S.apero.has(me.id);
-  h+=`<div class="card"><p class="eyebrow">Apéro für alle</p><h3>${EVENT.apero} Uhr · ${EVENT.aperoOrt}</h3>
-    <p class="muted small">${aperoLine(g)||"Treffpunkt für alle an der Bierbar in der Halle 0."}</p>
+  const ap=S.apero.has(me.id),ga=g&&g.apero&&(g.apero.zeit||g.apero.ort)?g.apero:null,chefN=g&&g.chef&&g.chef!==me.id&&P(g.chef)?full(P(g.chef)):"";
+  h+=ga&&!isOk?`<div class="card" style="border-color:var(--accent);background:var(--accent-soft)"><p class="eyebrow">Apéro deiner Tischgemeinschaft · bitte anmelden</p><h3>${aperoTxt(ga)}</h3>
+    <p class="small" style="margin:0 0 10px">${ap?"✓ Du bist angemeldet.":`Bitte melde dich an – hier mit einem Tipp${chefN?` oder bei deinem Tischchef <b>${esc(chefN)}</b>`:""}.`} Apéro für alle ab ${EVENT.apero} Uhr · ${esc(EVENT.aperoOrt)}.</p>
+    <div class="row"><button class="btn sm ${ap?"on":"primary"}" data-act="apero">${ap?"✓ Ich komme – abmelden":"Ich komme zum Apéro"}</button>`
+  :`<div class="card"><p class="eyebrow">Apéro für alle</p><h3>${EVENT.apero} Uhr · ${EVENT.aperoOrt}</h3>
+    <p class="muted small">${g&&!isOk?`Für deine Tischgemeinschaft ist (noch) kein eigener Apéro eingetragen${chefN?` – frag deinen Tischchef ${esc(chefN)}`:""}. `:""}Treffpunkt für alle an der Bierbar in der Halle 0.</p>
     <div class="row">${isOk?"":`<button class="btn sm ${ap?"on":""}" data-act="apero">${ap?"✓ Ich komme":"Ich komme zum Apéro"}</button>`}
     <button class="btn ghost sm" data-act="go" data-r="apero">Details</button></div></div></div>`;
   if(cg){const ms=members(cg),pr=S.proposals.filter(x=>x.gruppe===cg.id).length,op=S.orders.filter(o=>o.gruppe===cg.id&&o.status!=="serviert").length;
@@ -1857,7 +1861,7 @@ function vAdminAlt(){
   if(LIVE)h+=`<div class="card"><h3>Tischeinteilung für Gruppenchefs</h3><p class="muted small">Die Teilnehmerliste ist für die Gruppenchefs bereits offen: Sie sehen unter «Gruppenchef» auf der Startseite und unter «Apéro» alle angemeldeten Teilnehmer ihrer Tischgruppe und können sie zum Apéro an- und abmelden. <b>Tisch und Platz</b> erscheinen erst, wenn du hier freischaltest.</p><button class="btn sm ${S.seatsVisible?"on":""}" data-act="seatsvis">${S.seatsVisible?"✓ Freigeschaltet – wieder sperren":"Tischeinteilung freischalten"}</button></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischgruppen mit Webling abgleichen</h3><p class="muted small">Massgebend ist die <b>Webling-Gruppe</b> unter «Herrenabendtische» (z.B. Junioren), nicht das Feld «Herrenabend-Tisch». Wer in Webling die Gruppe gewechselt hat, kommt hier in die neue Tischgruppe; sein Platz wird frei und neu vergeben. Läuft beim Teilnehmer-Import automatisch mit.</p><button class="btn sm primary" data-act="wtsync">Abgleich prüfen</button> <button class="btn sm" data-act="wback">App → Webling zurückschreiben (Gruppe, Tisch, Platz) …</button> <button class="btn sm" data-act="grpclean">Leere Gruppen löschen …</button><div id="wtres" style="margin-top:8px"></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischchefs informieren</h3><p class="muted small">Jedem Tischchef per E-Mail den Stand der Anmeldungen seiner Tischgruppe schicken (angemeldet, noch nicht angemeldet, entschuldigt). Die Tischchefs können die noch nicht Angemeldeten danach in der App per E-Mail erinnern (Factsheet). Oder eine freie Info-Mail – z.B. über die Funktionen der App – mit persönlichem Link und Code.</p><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm primary" data-act="okchefs">✉️ Stand an die Tischchefs mailen …</button><button class="btn sm" data-act="okchefinfo">✉️ Info-Mail mit Link & Code …</button></div></div>`;
-  if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button></div>`;
+  if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><div class="row"><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button><button class="btn sm" data-act="go" data-r="push">🔔 Push-Mitteilung senden</button></div></div>`;
   if(LIVE&&S.stats)h+=`<div class="card soft small"><b>Live-Datenbank:</b> ${S.stats.members} Mitglieder · ${S.stats.with_code} mit Zugangscode · ${S.stats.angemeldet} angemeldet <button class="btn sm ghost" data-act="reload">aktualisieren</button></div>`;
   if(LIVE){const ts=S.targets||[],ch=S.wch||"tgbot",tg=S.tg||{},chName={tgbot:"Telegram-Bot",telegram:"Telegram (CallMeBot)",whatsapp:"WhatsApp",email:"E-Mail"},ml=S.mail||{};
     h+=`<div class="card"><h3>Benachrichtigungen aufs Handy</h3><p class="muted small">Bei jedem Feedback und/oder jeder Weinbestellung schickt die App eine Nachricht an die hier eingetragenen Empfänger – an einzelne Personen oder an eine ganze Telegram-Gruppe (z.B. «OK Herrenabend»).</p>
@@ -2061,7 +2065,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.48"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.49"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2190,9 +2194,9 @@ const LIVEA={
       else toast("✓ Zugestellt – bitte im Handy prüfen")}).catch(()=>{}),4000)}).catch(e=>toast(e.message)),
   wtoggle:d=>{const t=(S.targets||[]).find(x=>x.id===d.id);if(!t)return;call("admin_save_target",{p_id:t.id,p_name:t.name,p_channel:t.channel,p_to:t.phone,p_apikey:"",p_feedback:t.on_feedback,p_order:t.on_order,p_active:!t.active},t.active?"Pausiert":"Aktiviert").catch(()=>{})},
   wdel:d=>call("admin_delete_target",{p_id:d.id},"Empfänger gelöscht").catch(()=>{}),
-  reload:()=>loadLive().then(()=>{render();toast("Aktualisiert")}).catch(e=>toast(e.message)),
+  reload:()=>loadLive().then(()=>loadPushInfo()).then(()=>{render();toast("Aktualisiert")}).catch(e=>toast(e.message)),
   unlock:()=>{const c=normCode($("#code").value);if(!c)return toast("Bitte den Code eingeben");const vn=cleanName($("#vname")?.value);if(vn)S.vname=vn;S.code=c;
-    loadLive().then(()=>{if(APP_MODE==="vorab"&&!S.isOkUser&&!S.isCatering&&!preChefOk()){toast("Die Event-Version öffnet am 5.12.");return setTimeout(leaveEventPreview,1200)}S.unlocked=true;try{const u=new URL(location.href);u.searchParams.set("c",c);if(vn)u.searchParams.set("n",vn);history.replaceState(null,"",u.toString())}catch(e){}render()}).catch(e=>toast(e.message))},
+    loadLive().then(()=>{if(APP_MODE==="vorab"&&!S.isOkUser&&!S.isCatering&&!preChefOk()){toast("Die Event-Version öffnet am 5.12.");return setTimeout(leaveEventPreview,1200)}S.unlocked=true;try{const u=new URL(location.href);u.searchParams.set("c",c);if(vn)u.searchParams.set("n",vn);history.replaceState(null,"",u.toString())}catch(e){}rememberMe();render();loadPushInfo().then(render)}).catch(e=>toast(e.message))},
 };
 /* ================= Fotoalbum «Impressionen des Abends» =================
    Fotos im privaten Supabase-Bucket «herrenabend» (Edge Function ha-fotos), Liste über RPC ha_photos.
@@ -2386,26 +2390,33 @@ A.okchefs=()=>{const intro=S.seatsVisible?`Die Tischeinteilung für den ${EVENT.
     <div style="display:grid;gap:6px">${fromSel("ocF")}<label class="small muted">Einleitung (optional)</label><textarea id="ocI" class="input" rows="5">${esc(intro)}</textarea><div id="ocres"></div>
     <div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-act="close">Abbrechen</button><button class="btn" data-act="okchefsgo" data-t="1">Testmail an mich (1. Gruppe)</button><button class="btn primary" data-act="okchefsgo">An alle Tischchefs</button></div></div>`)};
 /* OK: Info-Mail an alle angemeldeten Teilnehmer (admin_mail_teilnehmer) – z.B. bei der Veröffentlichung der Event-Version */
-const ALLINFO_SUBJ=()=>`${EVENT.nr}. Herrenabend – deine Herrenabend-App ist bereit`;
+const ALLINFO_SUBJ=()=>`${EVENT.nr}. Herrenabend – herzlich willkommen! Deine Herrenabend-App ist bereit`;
 const ALLINFO_TEXT=()=>`Lieber {vorname}
 
-Am ${EVENT.datum} ist es so weit: der ${EVENT.nr}. Herrenabend des Männerchors Thun in der ${EVENT.ort.split(",")[0]}. Ab sofort ist die Herrenabend-App mit allen Details für dich offen.
+Herzlich willkommen zum ${EVENT.nr}. Herrenabend des Männerchors Thun! Am ${EVENT.datum} treffen wir uns in der Thun-Expo – und ab sofort ist die Herrenabend-App mit allen Details zum Abend für dich offen.
 
+DEIN ZUGANG
+Persönlicher Link: {link}
+Code: {code} (nur falls die App danach fragt – bitte nicht weitergeben)
 Dein Platz: {platz}
-Dein persönlicher Zugang: {link}
-(Code: {code} – bitte nicht weitergeben)
+Deine Tischgemeinschaft: {gruppe}
 
-Das findest du in der App:
-– Deinen Tisch und Platz im Saalplan und wer an deinem Tisch sitzt
-– Programm und Ablauf des Abends
-– Menu und Weinkarte – den Wein bestellt dein Tischchef direkt in der App
-– Apéro ab ${EVENT.apero} Uhr, ${EVENT.aperoOrt} – melde dich in der App an
+★ BITTE ANMELDEN: APÉRO DEINER TISCHGEMEINSCHAFT
+{apero}
+Melde dich bitte für den Apéro deiner Tischgemeinschaft an – direkt in der App (Startseite → «Ich komme zum Apéro») oder {tischchef}. So weiss deine Tischgemeinschaft, mit wem sie rechnen kann.
+Apéro für alle: ab ${EVENT.apero} Uhr, ${EVENT.aperoOrt} · Saalöffnung ${EVENT.saal} Uhr.
+
+DAS KANN DIE APP
+– Saalplan: dein Tisch und Platz – und wer an deinem Tisch sitzt
+– Programm und Ablauf des Abends, Menu und Weinkarte (den Wein bestellt dein Tischchef direkt in der App)
+– Mitteilungen aufs Handy: unter «Mehr → Mitteilungen» aktivieren, dann verpasst du am Abend keine Info des OK
 – Liedtexte zum Mitsingen
-– Fotoalbum: Lade am Abend deine schönsten Fotos hoch und schau dir die Impressionen der anderen an
+– Fotoalbum: lade am Abend deine schönsten Fotos hoch und schau dir die Bilder der anderen an
 – Feedback direkt ans OK und nach dem Anlass eine kurze Umfrage
 – Wichtige Nummern (Notfall, Taxi)
 
-Tipp: Speichere die App auf dem Home-Bildschirm deines Handys – iPhone: in Safari «Teilen» → «Zum Home-Bildschirm», Android: Menü ⋮ → «App installieren» bzw. «Zum Startbildschirm». So hast du sie am Abend mit einem Tipp zur Hand.
+TIPP
+Speichere die App auf dem Home-Bildschirm deines Handys – iPhone: Link in Safari öffnen, «Teilen» → «Zum Home-Bildschirm»; Android: Menü ⋮ → «App installieren». So hast du sie am Abend mit einem Tipp zur Hand, und auf dem iPhone funktionieren die Mitteilungen nur so.
 
 Kleiderordnung: ${EVENT.dress}.
 
@@ -2413,8 +2424,8 @@ Wir freuen uns auf einen unvergesslichen Abend mit dir!
 
 Herzliche Grüsse
 OK Herrenabend
-Männerchor Thun`;
-A.okallinfo=()=>{modal(`<h2>Info-Mail an alle Teilnehmer</h2><p class="small muted">Persönliche E-Mail an jeden angemeldeten Teilnehmer. Platzhalter: {vorname}, {name}, {gruppe}, {platz} (z.B. «Tisch 8, Platz 117»), {link}, {code}. Zuerst die Testmail an dich schicken und prüfen.</p>
+Männerchor Thun 1829`;
+A.okallinfo=()=>{modal(`<h2>Info-Mail an alle Teilnehmer</h2><p class="small muted">Persönliche E-Mail an jeden angemeldeten Teilnehmer. Platzhalter: {vorname}, {name}, {gruppe}, {platz} (z.B. «Tisch 8, Platz 117»), {link}, {code}, {apero} (Apéro der Tischgemeinschaft), {tischchef} («bei deinem Tischchef …»). Zuerst die Testmail an dich schicken und prüfen.</p>
     <div id="aistat" class="small muted" style="margin:0 0 8px">Zahlen werden geladen …</div>
     <div style="display:grid;gap:6px">${fromSel("aiF")}<label class="small muted">Betreff</label><input id="aiS" class="input" value="${esc(ALLINFO_SUBJ())}">
     <label class="small muted">Text</label><textarea id="aiT" class="input" rows="14">${esc(ALLINFO_TEXT())}</textarea>
@@ -2631,6 +2642,63 @@ const stayVorab=()=>{try{return sessionStorage.getItem("ha_vorab")==="1"}catch(e
 A.govorab=()=>{try{sessionStorage.setItem("ha_vorab","1")}catch(e){}gotoMode(null)};
 A.okevent=()=>{try{sessionStorage.removeItem("ha_vorab")}catch(e){}gotoMode("event")};
 
+/* ================= Push-Mitteilungen (Service Worker sw.js, Edge Function ha-push) ================= */
+const PUSH_FN=SUPA.url+"/functions/v1/ha-push",VAPID_PUBLIC="BNWkxTW3k3B7aTQY4r7nJ5VxkPL57BxlhuReulrRmmi8KPKTEZeYG52AFhSLN5o5Gs-Lhr5fqoMqBqqpBMyywEo";
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const b64ToU8=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushSub(){if(!pushOK())return null;const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}
+async function pushOn(){if(!pushOK())throw new Error(isIOS&&!isStandalone()?"Auf dem iPhone zuerst die App zum Home-Bildschirm hinzufügen (Safari → Teilen → «Zum Home-Bildschirm») und von dort öffnen.":"Dieser Browser unterstützt keine Push-Mitteilungen.");
+  const perm=await Notification.requestPermission();if(perm!=="granted")throw new Error("Mitteilungen wurden nicht erlaubt – in den Einstellungen des Geräts änderbar.");
+  const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+  const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+  await rpc("ha_push_subscribe",{p_code:S.code,p_sub:sub.toJSON(),p_ua:navigator.userAgent});return sub}
+async function pushOff(){const sub=await pushSub();if(sub){try{await rpc("ha_push_unsubscribe",{p_code:S.code,p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}}
+async function pushSend(o){const r=await fetch(PUSH_FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.key},body:JSON.stringify({code:S.code,...o})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Fehler "+r.status));return j}
+function loadPushInfo(){if(!LIVE||!S.code)return Promise.resolve();return rpc("ha_push_stats",{p_code:S.code}).then(x=>{S.pushInfo=x||{}}).catch(()=>{})}
+const pushHidden=()=>{try{return localStorage.getItem("ha_pushhint")==="0"}catch(e){return false}};
+const pushWhen=t=>{try{return new Date(t).toLocaleString("de-CH",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
+const pushZiel=x=>x.ziel==="chefs"?"an die Tischchefs":x.ziel==="gruppe"?"an die Tischgemeinschaft "+(x.gruppe||""):"";
+/* Startseite: neueste Mitteilung (24 h) + Hinweis zum Aktivieren */
+function pushCards(){if(!LIVE)return"";let h="";const l=(S.pushInfo&&S.pushInfo.log)||[],x=l[0];
+  if(x&&Date.now()-new Date(x.at).getTime()<24*3600*1000)h+=`<div class="card" style="border-color:var(--brand)"><div class="row between"><p class="eyebrow" style="margin:0">📣 Mitteilung · ${esc(pushWhen(x.at))}${pushZiel(x)?" · "+esc(pushZiel(x)):""}</p><button class="btn ghost sm" data-act="go" data-r="push">alle</button></div><h3 style="margin:4px 0">${esc(x.title)}</h3>${x.body?`<p class="small" style="margin:0;white-space:pre-line">${esc(x.body)}</p>`:""}</div>`;
+  const ask=(pushOK()&&"Notification" in window&&Notification.permission==="default")||(isIOS&&!isStandalone());
+  if(ask&&!pushHidden())h+=`<div class="card soft"><div class="row between"><div><b>🔔 Mitteilungen aufs Handy</b><div class="small muted">Infos des OK am Abend sofort erhalten – auch wenn die App geschlossen ist.</div></div><span class="row"><button class="btn sm primary" data-act="go" data-r="push">Einrichten</button><button class="btn sm ghost" data-act="pushhint" aria-label="ausblenden">✕</button></span></div></div>`;
+  return h}
+function vPush(){const cg=chefGroup(),isOk=S.isOkUser&&S.role==="ok";
+  let h=back()+`<h1>Mitteilungen</h1><p class="muted small">Kurze Mitteilungen des OK direkt aufs Handy – z.B. Hinweise zum Ablauf, Programmänderungen oder Fundsachen. Sie kommen auch an, wenn die App geschlossen ist.</p>`;
+  if(!LIVE)return h+`<div class="note">In der Vorschau nicht verfügbar – bitte die App über den persönlichen Link öffnen.</div>`;
+  h+=`<div id="pushst" class="card"><p class="muted small" style="margin:0">wird geprüft …</p></div>`;
+  if(isIOS&&!isStandalone())h+=`<div class="note"><b>iPhone/iPad:</b> Push-Mitteilungen gehen nur, wenn die Herrenabend-App auf dem Home-Bildschirm ist: Link in <b>Safari</b> öffnen → <b>Teilen</b> → <b>«Zum Home-Bildschirm»</b>, dann die App über das neue Symbol öffnen und hier «Mitteilungen aktivieren» tippen.</div>`;
+  h+=`<div class="note"><b>Test kommt nicht an?</b> Meist blockiert das Handy: <b>Fokus / «Nicht stören»</b> ausschalten oder die App dort erlauben, und unter Einstellungen → Mitteilungen → Herrenabend «Mitteilungen erlauben» einschalten.</div>`;
+  if(isOk)h+=`<div class="card"><h3>Mitteilung senden</h3><p class="small muted">Geht an alle Geräte, auf denen die Mitteilungen aktiviert sind, und erscheint in der App unter «Mitteilungen» sowie 24 Stunden auf der Startseite.</p>
+    <div style="display:grid;gap:6px"><input id="pt" class="input" maxlength="80" placeholder="Titel, z.B. Saalöffnung verschoben"><textarea id="pb" class="input" rows="3" maxlength="240" placeholder="Text, z.B. Die Saalöffnung ist neu um 18:00 Uhr."></textarea>
+    <select id="pz" class="input"><option value="alle">an alle</option><option value="chefs">nur an die Tischchefs</option>${[...S.groups].sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option value="g:${g.id}">Tischgemeinschaft ${esc(g.name)}</option>`).join("")}</select></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="pushsend">Senden</button></div><div id="pushlog" class="small muted" style="margin-top:8px"></div></div>`;
+  else if(cg)h+=`<div class="card"><h3>Mitteilung an deine Tischgemeinschaft</h3><p class="small muted">Als Tischchef kannst du allen aus «${esc(cg.name)}» eine Mitteilung schicken, die sie aktiviert haben – z.B. «Wir treffen uns beim Eingang».</p>
+    <div style="display:grid;gap:6px"><input id="pt" class="input" maxlength="80" placeholder="Titel"><textarea id="pb" class="input" rows="3" maxlength="240" placeholder="Text"></textarea><input type="hidden" id="pz" value="g:${cg.id}"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="pushsend">Senden</button></div></div>`;
+  const l=(S.pushInfo&&S.pushInfo.log)||[];
+  h+=`<div class="sec-h"><h2>Letzte Mitteilungen</h2></div>${l.length?l.map(x=>`<div class="card"><p class="eyebrow" style="margin:0 0 4px">${esc(pushWhen(x.at))}${pushZiel(x)?" · "+esc(pushZiel(x)):""}${isOk&&x.sent!=null?` · an ${x.sent} Gerät${x.sent===1?"":"e"}`:""}</p><h3 style="margin:0 0 4px">${esc(x.title)}</h3>${x.body?`<p class="small" style="margin:0;white-space:pre-line">${esc(x.body)}</p>`:""}</div>`).join(""):`<p class="muted small">Noch keine Mitteilungen.</p>`}`;
+  setTimeout(pushStatus,0);return h}
+async function pushStatus(){const el=$("#pushst");if(!el)return;let sub=null;try{sub=await pushSub()}catch(e){}
+  const perm=("Notification" in window)?Notification.permission:"unsupported";
+  el.innerHTML=sub?`<p style="margin:0 0 8px">✅ <b>Mitteilungen sind auf diesem Gerät aktiv.</b></p><div class="row"><button class="btn sm" data-act="pushtest">Test-Mitteilung an mich</button><button class="btn sm ghost" data-act="pushoff">Deaktivieren</button></div>`
+    :perm==="denied"?`<p style="margin:0">🔕 Mitteilungen sind in den Einstellungen des Geräts blockiert. Dort für «Herrenabend» bzw. diese Seite erlauben.</p>`
+    :pushOK()?`<p style="margin:0 0 8px">Auf diesem Gerät sind Mitteilungen noch nicht aktiviert.</p><button class="btn sm primary" data-act="pushon">🔔 Mitteilungen aktivieren</button>`
+    :`<p style="margin:0">Auf diesem Gerät bzw. in diesem Browser sind Push-Mitteilungen nicht möglich${isIOS?" – auf dem iPhone nur über das App-Symbol auf dem Home-Bildschirm":""}.</p>`;
+  const st=S.pushInfo||{},pl=$("#pushlog");if(pl&&st.personen!=null)pl.innerHTML=`Aktiviert haben: <b>${st.personen}</b> Personen (davon ${st.angemeldet} angemeldet, ${st.chefs} Tischchefs).`}
+A.pushhint=()=>{try{localStorage.setItem("ha_pushhint","0")}catch(e){}render()};
+A.pushon=async()=>{try{await pushOn();toast("Mitteilungen aktiviert");pushStatus()}catch(e){toast(e.message)}};
+A.pushoff=async()=>{await pushOff();toast("Mitteilungen deaktiviert");pushStatus()};
+A.pushtest=()=>pushSend({test:true,title:"Herrenabend MCT",body:"Test: Mitteilungen funktionieren 🎩"}).then(j=>toast(j.sent?"Test gesendet":"Kein Gerät gefunden")).catch(e=>toast(e.message));
+A.pushsend=()=>{const t=$("#pt").value.trim(),b=$("#pb").value.trim(),z=$("#pz").value;if(!t)return toast("Bitte einen Titel eingeben");
+  const grp=z.startsWith("g:")?z.slice(2):null,g=grp&&G(grp),wer=grp?"die Tischgemeinschaft «"+(g?g.name:"")+"»":z==="chefs"?"alle Tischchefs":"alle Teilnehmer";
+  if(!confirm(`Mitteilung an ${wer} senden?\n\n${t}${b?"\n"+b:""}`))return;
+  pushSend({title:t,body:b,ziel:grp?"gruppe":z,group:grp}).then(async j=>{toast(`Gesendet an ${j.sent} Gerät${j.sent===1?"":"e"}`);await loadPushInfo();render()}).catch(e=>toast(e.message))};
+
 /* ================= Vollbild ================= */
 (function fullscreen(){
   const standalone=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
@@ -2674,7 +2742,7 @@ setTimeout(versionCheck,2500);setInterval(()=>{if(!document.hidden)versionCheck(
   if(VORAB){S.meId="guest";S.role="gast";S.userId=null;if(S.unlocked&&qc){S.code=qc;rememberMe()}render();if(S.code){checkOk();askApp()}return}
   if(LIVE){document.querySelector(".role").style.display="none";S.unlocked=false;S.code=qc;if(qc)rememberMe();
     if(qc){$("#app").innerHTML=`<p class="muted" style="text-align:center;margin-top:48px">Lade deine Daten …</p>`;
-      loadLive().then(()=>{if(APP_MODE==="vorab"&&!S.isOkUser&&!S.isCatering&&!preChefOk())return leaveEventPreview();S.unlocked=true;render()}).catch(e=>{render();toast(e.message)})}else render();
+      loadLive().then(()=>{if(APP_MODE==="vorab"&&!S.isOkUser&&!S.isCatering&&!preChefOk())return leaveEventPreview();S.unlocked=true;render();loadPushInfo().then(render)}).catch(e=>{render();toast(e.message)})}else render();
     return}
   if(S.unlocked&&qc)S.code=qc;
   const tk=new URLSearchParams(location.search).get("t");
