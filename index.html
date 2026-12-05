@@ -1172,13 +1172,13 @@ const EVENT_ONLY=["saal","teilnehmer","gaeste","umfrage","gruppe","service","adm
 /* Catering-Zugang (Rolle «catering»): Saalplan, Programm, Menu mit Catering-Übersicht/PDF, Apéros, Wein & Service-Board */
 const CAT_ROUTES=["start","saal","programm","menu","service","wein","apero","nummern","mehr"];
 const NAV_CAT=[NAV[0],NAV[1],NAV[2],{r:"menu",l:"Menu",svg:'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1.5-3 4-3 7h3v11"/>'},{r:"service",l:"Service",svg:NAV[3].svg}];
-const navList=()=>VORAB?NAV_VORAB:S.role==="catering"?NAV_CAT:NAV;
+const navList=()=>VORAB?NAV_VORAB:S.role==="catering"?NAV_CAT:isNotReg()?[NAV[0],NAV[1],NAV[4]]:NAV;
 function render(){
   let r=route();
   if(ACCESS.required&&!S.unlocked){$("#app").innerHTML=vLock();$("#tabs").innerHTML="";$("#demo").innerHTML="Männerchor Thun · Zugang für Mitglieder";const i=$("#code");if(i)setTimeout(()=>i.focus(),50);return}
   if(VORAB&&EVENT_ONLY.includes(r))r="start";
   if(r==="gruppe"&&!chefGroup())r="saal";
-  if(r==="admin"&&S.role!=="ok")r="start";if(r==="service"&&S.role!=="ok"&&S.role!=="catering")r="start";if(S.role==="catering"&&!CAT_ROUTES.includes(r))r="start";
+  if(r==="admin"&&S.role!=="ok")r="start";if(r==="service"&&S.role!=="ok"&&S.role!=="catering")r="start";if(S.role==="catering"&&!CAT_ROUTES.includes(r))r="start";if(isNotReg()&&!NR_ROUTES.includes(r))r="start";
   if(r!=="factsheet"&&r!=="factsheetok"&&S.factsheet!==undefined)S.factsheet=undefined;
   const V={chefinfo:vChefInfo,factsheet:vFactsheet,factsheetok:vFactsheet,nummern:vNummern,dieseapp:vDieseApp,start:VORAB?vStartVorab:S.role==="catering"?vStartCat:vStart,programm:vProgramm,saal:vSaal,wein:vWein,mehr:vMehr,teilnehmer:vTeilnehmer,gaeste:vGaeste,apero:vApero,menu:vMenu,fotos:vFotos,lieder:vLieder,feedback:vFeedback,umfrage:vUmfrage,laut:vLaut,mitglieder:vMitglieder,lied:vLied,sponsoren:vSponsoren,kuenstler:vKuenstler,gruppe:vGruppe,service:vService,admin:vAdmin,push:vPush}[r]||vStart;
   $("#demo").innerHTML=VORAB?`<b>Vorabversion</b> · definitive Version ab 5.12.26`:LIVE?(S.role==="catering"?`<b>Catering</b> · ${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}`:APP_MODE==="vorab"?(S.isOkUser?`<b>Event-Vorschau (nur OK)</b> · <a href="#" data-act="demoview">Teilnehmer-Vorschau</a> · <a href="#" data-act="govorab">zur Vorabversion</a>`:`<b>Event-Vorschau für Tischchefs</b> · ${esc(full(ME()))} · <a href="#" data-act="govorab">zur Vorabversion</a>`):`${EVENT.nr}. Herrenabend · ${esc(full(ME()))}${S.role==="ok"?" · Organisation":S.role==="chef"?" · Gruppenchef":""}`):S.demo?((S.userId?`<b>Teilnehmer-Vorschau</b> · ${esc(full(P(S.userId)))} · <a href="#" data-act="whoami">Person wechseln</a>`:`<b>Teilnehmer-Vorschau</b> (fiktive Daten) · <a href="#" data-act="whoami">Person wählen</a>`)+(APP_MODE==="vorab"&&S.code?` · <a href="#" data-act="okevent">zurück zur OK-Vorschau</a>`:"")):`Importierte Teilnehmer ${S.importInfo?.year||""} · nur in diesem Fenster, nicht gespeichert`;
@@ -1195,13 +1195,25 @@ const kpiBox=(v,l,cls="")=>`<div class="kpi"><b class="${cls}">${v}</b><span>${l
 
 /* ================= Views ================= */
 function aperoLine(g){return g&&g.apero?`Apéro deiner Gruppe: ${aperoTxt(g.apero)}`:""}
+/* Nicht angemeldete Mitglieder (Event-Version): eigene Landing-Page mit Verweis auf den nächsten Herrenabend */
+const isNotReg=()=>typeof LIVE!=="undefined"&&LIVE&&!!S.meObj&&!S.meObj.angemeldet&&S.role!=="ok"&&S.role!=="catering";
+const NR_ROUTES=["start","programm","mehr","mitglieder","sponsoren","lieder","lied","kuenstler","nummern","dieseapp","feedback"];
+function vLandingNR(me){const nx=NEXT_HA[0],fd=new Date(nx.d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  return`<section class="hero"><img class="hero-logo" src="${LOGO}" alt=""><p class="eyebrow">Männerchor Thun 1829 · Herrenabend</p>
+    <h1>Grüessech ${esc(me.vorname)}</h1><p class="muted" style="margin:0">Schön, dass du vorbeischaust.</p></section>
+  <div class="card brand"><p class="eyebrow" style="color:#fff;opacity:.85">Save the Date</p><h2 style="margin:0 0 4px">${nx.nr}. Herrenabend</h2>
+    <p style="margin:0 0 4px;font-size:1.15rem;font-weight:700">${esc(fd)}</p><p class="muted" style="margin:0 0 12px">${esc(EVENT.ort)} · Apéro ab ${EVENT.apero} Uhr</p>
+    <button class="btn sm" data-act="haics" data-y="${nx.y}">📅 In meinen Kalender</button></div>
+  <div class="card"><h3 style="margin:0 0 6px">Am ${EVENT.nr}. Herrenabend bist du nicht dabei</h3>
+    <p class="small" style="margin:0 0 6px">Die Anmeldefrist für den ${EVENT.nr}. Herrenabend vom ${esc(EVENT.datum)} ist abgelaufen – schade, dass es dieses Jahr nicht klappt.</p>
+    <p class="small" style="margin:0">Umso mehr freuen wir uns, dich am <b>${esc(fd)}</b> zu begrüssen. Die Einladung erhältst du rechtzeitig im Herbst ${nx.y}.</p></div>
+  ${nextHABox()}
+  <div class="sec-h"><h2>Männerchor Thun</h2></div>${tiles()}`}
 function vStart(){
   const me=ME(),notReg=typeof LIVE!=="undefined"&&LIVE&&S.meObj&&!S.meObj.angemeldet,isOk=me.id==="ok"||(notReg&&S.role==="ok"),g=G(me.gruppe),t=me.tisch?T(me.tisch):null,cg=chefGroup();
+  if(notReg&&!isOk)return vLandingNR(me);
   let h=`<section class="hero"><img class="hero-logo" src="${LOGO}" alt=""><p class="eyebrow">${EVENT.datum} · ${EVENT.ort}</p>
-    <h1>Grüessech ${esc(me.vorname)}</h1><p class="muted" style="margin:0">${isOk?"Übersicht für das Organisationskomitee.":notReg?"Schön, dass du vorbeischaust.":"Schön, bist du am Herrenabend des Männerchors Thun dabei."}</p></section>`;
-  if(notReg&&!isOk)return h+`<div class="card" style="border-color:var(--accent);background:var(--accent-soft)"><h3>Du bist für den ${EVENT.nr}. Herrenabend nicht angemeldet</h3>
-    <p class="small">Möchtest du noch dabei sein? Melde dich beim Herrenabendkassier Hanspeter Gerber: <a href="mailto:herrenabend@mcthun.com">herrenabend@mcthun.com</a>. Die Anmeldung gilt nach Einzahlung der Bankettkarte (CHF ${EVENT.preis}.–).</p>
-    <p class="small muted" style="margin:0">Programm, Menu, Weinkarte und alles Weitere findest du trotzdem hier.</p></div><div class="sec-h"><h2>Alles zum Abend</h2></div>${tiles()}`;
+    <h1>Grüessech ${esc(me.vorname)}</h1><p class="muted" style="margin:0">${isOk?"Übersicht für das Organisationskomitee.":"Schön, bist du am Herrenabend des Männerchors Thun dabei."}</p></section>`;
   h+=pushCards()+`<div class="grid g2">`;
   if(!isOk)h+=`<div class="card brand"><p class="eyebrow" style="color:#fff;opacity:.85">Dein Platz</p>
     <h2 style="font-size:1.5rem">${t?`${esc(t.short)}${me.platz?` · Platz ${me.platz}`:""}`:"Tisch folgt"}</h2>
@@ -1245,7 +1257,7 @@ function vStartCat(){
   h+=`<div class="card"><div class="row between"><h3 style="margin:0">Ablauf</h3><button class="btn ghost sm" data-act="go" data-r="programm">Ganzes Programm</button></div>
     <div style="margin-top:6px">${PROG.filter(x=>/service/i.test(x.v)||/saalöffnung|eröffnung|pause|apéro/i.test(x.t)).map(x=>`<div class="tl-item"><div class="tm">${x.z}</div><div><div class="ttl">${esc((MENU.find(m=>m.z===x.z)||{}).g?MENU.find(m=>m.z===x.z).g+": "+MENU.find(m=>m.z===x.z).d:x.t)}</div><div class="who">${esc(x.i)}</div></div></div>`).join("")}</div></div>`;
   return h+`<div class="sec-h"><h2>Bereiche</h2></div>${tiles()}`}
-function tiles(){if(S.role==="catering")return`<div class="tiles">${SECTIONS.filter(s=>CAT_ROUTES.includes(s.r)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}</div>`;return`<div class="tiles">${SECTIONS.filter(s=>!(VORAB&&(s.ev||s.role))).filter(s=>!s.role||(s.role==="chef"?!!chefGroup():s.role===S.role)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}${S.chorAktiv?`<button class="tile" data-act="pickchor"><span class="ic">🎵</span><b>Chor-App</b><span>Proben, Noten, Chat</span></button>`:""}</div>`}
+function tiles(){if(S.role==="catering")return`<div class="tiles">${SECTIONS.filter(s=>CAT_ROUTES.includes(s.r)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}</div>`;return`<div class="tiles">${SECTIONS.filter(s=>!(VORAB&&(s.ev||s.role))).filter(s=>!isNotReg()||NR_ROUTES.includes(s.r)).filter(s=>!s.role||(s.role==="chef"?!!chefGroup():s.role===S.role)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}${S.chorAktiv?`<button class="tile" data-act="pickchor"><span class="ic">🎵</span><b>Chor-App</b><span>Proben, Noten, Chat</span></button>`:""}</div>`}
 function vLock(){const st=S.lockStep||"ask";
   const head=`<div style="max-width:420px;margin:24px auto 0;text-align:center"><img src="${LOGO}" alt="Männerchor Thun" style="height:90px;margin:0 auto 12px;display:block">
   <p class="eyebrow">${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}</p><h1>Willkommen</h1>`;
@@ -2072,7 +2084,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.55"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.56"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
