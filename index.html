@@ -1836,7 +1836,7 @@ function artistList(list){let h="",grp="";for(const a of list){if(a.g!==grp){grp
 function vKuenstler(){
   /* Reihenfolge: Dirigentin, Solisten (Leticia zuerst), Klavier, ODEON Quartett, Tambouren */
   const HA="nur am Herrenabend",BEIDE="";
-  const all=[...ARTISTS.map(a=>({...a,wo:BEIDE})),...HA_ARTISTS.map(a=>({...a,g:a.g==="Solist"?"Solisten":a.g,wo:a.g==="Tambouren"?BEIDE:HA}))];
+  const all=[...ARTISTS.map(a=>({...a,wo:BEIDE})),...HA_ARTISTS.map(a=>({...a,g:a.g==="Solist"?"Solisten":a.g,wo:a.g==="Tambouren"||a.n==="Luigi Chiaramonte"?BEIDE:HA}))];
   const ORD=["Leitung","Solisten","Klavier","ODEON Quartett","Tambouren"],SOL=["Leticia Kahraman","Luigi Chiaramonte"];
   const rk=a=>ORD.indexOf(a.g)*10+(a.g==="Solisten"?Math.max(0,SOL.indexOf(a.n)):0);
   const list=all.map((a,i)=>({a,i})).sort((x,y)=>rk(x.a)-rk(y.a)||x.i-y.i).map(x=>({...x.a,r:x.a.r+(x.a.wo?" · "+x.a.wo:"")}));
@@ -2072,7 +2072,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.52"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.54"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2690,7 +2690,7 @@ const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notific
 const b64ToU8=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 async function pushSub(){if(!pushOK())return null;const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}
 async function pushOn(){if(!pushOK())throw new Error(isIOS&&!isStandalone()?"Auf dem iPhone zuerst die App zum Home-Bildschirm hinzufügen (Safari → Teilen → «Zum Home-Bildschirm») und von dort öffnen.":"Dieser Browser unterstützt keine Push-Mitteilungen.");
-  const perm=await Notification.requestPermission();if(perm!=="granted")throw new Error("Mitteilungen wurden nicht erlaubt – in den Einstellungen des Geräts änderbar.");
+  const perm=await Notification.requestPermission();if(perm!=="granted")throw new Error(isIOS?"Mitteilungen sind für diese App blockiert. Abhilfe: App-Symbol vom Home-Bildschirm entfernen, den persönlichen Link in Safari öffnen, über «Teilen → Zum Home-Bildschirm» neu hinzufügen, die App über das neue Symbol öffnen und hier nochmals «Mitteilungen aktivieren» → «Erlauben» tippen.":"Mitteilungen wurden nicht erlaubt – in den Einstellungen des Browsers bzw. Geräts für diese Seite erlauben.");
   const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
   const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
   await rpc("ha_push_subscribe",{p_code:S.code,p_sub:sub.toJSON(),p_ua:navigator.userAgent});return sub}
@@ -2726,7 +2726,7 @@ function vPush(){const cg=chefGroup(),isOk=S.isOkUser&&S.role==="ok";
 async function pushStatus(){const el=$("#pushst");if(!el)return;let sub=null;try{sub=await pushSub()}catch(e){}
   const perm=("Notification" in window)?Notification.permission:"unsupported";
   el.innerHTML=sub?`<p style="margin:0 0 8px">✅ <b>Mitteilungen sind auf diesem Gerät aktiv.</b></p><div class="row"><button class="btn sm" data-act="pushtest">Test-Mitteilung an mich</button><button class="btn sm ghost" data-act="pushoff">Deaktivieren</button></div>`
-    :perm==="denied"?`<p style="margin:0">🔕 Mitteilungen sind in den Einstellungen des Geräts blockiert. Dort für «Herrenabend» bzw. diese Seite erlauben.</p>`
+    :perm==="denied"?`<p style="margin:0">🔕 Mitteilungen sind für diese App blockiert.${isIOS?` iPhone: Einstellungen → Mitteilungen → «Herrenabend» → «Mitteilungen erlauben». <b>Steht die App dort nicht:</b> Symbol vom Home-Bildschirm entfernen, den persönlichen Link in Safari öffnen, über «Teilen → Zum Home-Bildschirm» neu hinzufügen, über das neue Symbol öffnen und hier «Mitteilungen aktivieren» → «Erlauben».`:" In den Einstellungen des Browsers bzw. Geräts für diese Seite erlauben."}</p>`
     :pushOK()?`<p style="margin:0 0 8px">Auf diesem Gerät sind Mitteilungen noch nicht aktiviert.</p><button class="btn sm primary" data-act="pushon">🔔 Mitteilungen aktivieren</button>`
     :`<p style="margin:0">Auf diesem Gerät bzw. in diesem Browser sind Push-Mitteilungen nicht möglich${isIOS?" – auf dem iPhone nur über das App-Symbol auf dem Home-Bildschirm":""}.</p>`;
   const st=S.pushInfo||{},pl=$("#pushlog");if(pl&&st.personen!=null)pl.innerHTML=`Aktiviert haben: <b>${st.personen}</b> Personen (davon ${st.angemeldet} angemeldet, ${st.chefs} Tischchefs).`}
