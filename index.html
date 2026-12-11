@@ -1682,7 +1682,32 @@ function orderCard(o,ctl=false){
     <div class="row between"><span class="small muted">von ${esc(full(P(o.by)))} · ${chf(oSum(o))}</span>
     ${ctl?`<div class="row">${o.status==="neu"?`<button class="btn sm" data-act="ost" data-id="${o.id}" data-s="arbeit">Übernehmen</button>`:""}${o.status!=="serviert"?`<button class="btn primary sm" data-act="ost" data-id="${o.id}" data-s="serviert">Serviert</button>`:""}</div>`:""}</div></div>`;
 }
-function vService(){return back("start","Start")+`<h1>Service-Board</h1><p class="muted">Weinbestellungen aller Tische · live</p>`+weinBody()}
+function vService(){return back("start","Start")+`<h1>Service-Board</h1><p class="muted">Weinbestellungen aller Tische · live</p>${S.orders.length?`<div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="weinpdf">🖨 PDF Weinbestellungen (alle)</button><button class="btn sm" data-act="weinpdf" data-o="1">🖨 PDF nur offene</button></div>`:""}`+weinBody()}
+/* PDF/Druck: Weinbestellungen für das Catering (A4 hoch): Flaschen pro Wein, Bestellungen pro Tisch, Abrechnung pro Gruppe */
+function weinPrintHTML(nurOffen){
+  const os=S.orders.filter(o=>!nurOffen||o.status!=="serviert").slice().sort((a,b)=>(+a.tisch)-(+b.tisch)||String(a.zeit).localeCompare(String(b.zeit)));
+  const stand=new Date().toLocaleString("de-CH",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  const fmt=w=>w.cl===150?"Magnum 150 cl":w.cl+" cl";
+  const byW=new Map();for(const o of os)for(const i of o.items){const w=W(i.w);if(!w)continue;const x=byW.get(w.id)||{w,tot:0,off:0,ser:0};x.tot+=i.q;if(o.status==="serviert")x.ser+=i.q;else x.off+=i.q;byW.set(w.id,x)}
+  const wl=[...byW.values()].sort((a,b)=>a.w.k.localeCompare(b.w.k)||b.tot-a.tot);
+  const totB=wl.reduce((s,x)=>s+x.tot,0),totO=wl.reduce((s,x)=>s+x.off,0),totC=os.reduce((s,o)=>s+oSum(o),0);
+  const tabs=[...new Set(os.map(o=>String(o.tisch)))];
+  const gr=S.groups.map(g=>{const x=os.filter(o=>o.gruppe===g.id);return{g,b:x.reduce((s,o)=>s+o.items.reduce((a,i)=>a+i.q,0),0),c:x.reduce((s,o)=>s+oSum(o),0)}}).filter(x=>x.b).sort((a,b)=>a.g.name.localeCompare(b.g.name));
+  const css=`@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:10.5pt/1.35 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#1f1b18;margin:0}
+    .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #de1034;padding-bottom:6px;margin-bottom:10px}.hd h1{margin:0;font-size:17pt}.hd p{margin:2px 0 0;color:#6b625b}.hd img{height:42px}
+    h2{font-size:12pt;margin:14px 0 6px;color:#de1034}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #e5ddd5;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f6f1ec;font-size:9pt}
+    td.n,th.n{text-align:right;white-space:nowrap}.kp{display:flex;gap:10px;margin:6px 0 4px}.kp div{border:1px solid #e5ddd5;border-radius:6px;padding:6px 10px}.kp b{font-size:14pt;display:block}
+    .tb{break-inside:avoid;border:1px solid #e5ddd5;border-radius:6px;padding:6px 8px;margin:0 0 6px}.tb h3{margin:0 0 4px;font-size:11pt;display:flex;justify-content:space-between}
+    .st-serviert{color:#2b6a45}.st-neu{color:#de1034;font-weight:700}.st-arbeit{color:#8a4d10;font-weight:700}.box{display:inline-block;width:11px;height:11px;border:1.4px solid #1f1b18;margin-right:4px;vertical-align:-1px}
+    .ft{margin-top:12px;color:#6b625b;font-size:8.5pt;border-top:1px solid #e5ddd5;padding-top:4px}`;
+  let h=`<div class="hd"><div><h1>Weinbestellungen${nurOffen?" – offen":""}</h1><p>${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)} · Stand ${stand}</p></div><img src="${LOGO}" alt=""></div>
+    <div class="kp"><div><b>${os.length}</b>Bestellungen</div><div><b>${totB}</b>Flaschen total</div><div><b>${totO}</b>noch zu servieren</div><div><b>${tabs.length}</b>Tische</div>${nurOffen?"":`<div><b>${chf(totC)}</b>Betrag</div>`}</div>`;
+  h+=`<h2>Flaschen pro Wein</h2><table><tr><th>Wein</th><th>Sorte</th><th>Format</th><th class="n">Total</th><th class="n">offen</th><th class="n">serviert</th></tr>${wl.map(x=>`<tr><td><b>${esc(x.w.n)}</b><div style="color:#6b625b;font-size:9pt">${esc(x.w.r||"")} · ${esc(x.w.l||"")}</div></td><td>${esc(x.w.k)}</td><td>${fmt(x.w)}</td><td class="n"><b>${x.tot}</b></td><td class="n">${x.off||""}</td><td class="n">${x.ser||""}</td></tr>`).join("")}<tr><th colspan="3">Total</th><th class="n">${totB}</th><th class="n">${totO}</th><th class="n">${totB-totO}</th></tr></table>`;
+  h+=`<h2>Bestellungen pro Tisch</h2>`+tabs.map(t=>{const to=os.filter(o=>String(o.tisch)===t),gs=[...new Set(to.map(o=>G(o.gruppe)?.name).filter(Boolean))];
+    return`<div class="tb"><h3><span>${esc(T(t)?.short||"Tisch "+t)}${gs.length?` · ${esc(gs.join(", "))}`:""}</span><span>${to.reduce((s,o)=>s+o.items.reduce((a,i)=>a+i.q,0),0)} Fl.</span></h3><table>${to.map(o=>`<tr><td style="width:18%"><span class="box"></span>${esc(o.zeit||"")}</td><td>${o.items.map(i=>`<b>${i.q}×</b> ${esc(W(i.w)?.n||i.w)}${W(i.w)?.cl===150?" (Magnum)":""}`).join("<br>")}</td><td style="width:22%;color:#6b625b;font-size:9pt">${o.by&&P(o.by)?esc(full(P(o.by))):""}</td><td class="n st-${o.status}" style="width:12%">${ST[o.status]}</td></tr>`).join("")}</table></div>`}).join("");
+  if(!nurOffen&&gr.length)h+=`<h2>Abrechnung pro Tischgemeinschaft</h2><table><tr><th>Tischgemeinschaft</th><th class="n">Flaschen</th><th class="n">Betrag</th></tr>${gr.map(x=>`<tr><td>${esc(x.g.name)}</td><td class="n">${x.b}</td><td class="n">${chf(x.c)}</td></tr>`).join("")}<tr><th>Total</th><th class="n">${totB}</th><th class="n">${chf(totC)}</th></tr></table>`;
+  h+=`<div class="ft">Männerchor Thun 1829 · ${EVENT.nr}. Herrenabend · Weinbestellungen aus der Herrenabend-App · Stand ${stand}</div>`;
+  return`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weinbestellungen ${EVENT.nr}. Herrenabend</title><style>${css}</style></head><body>${h}</body></html>`}
 function weinBody(){
   const cols=["neu","arbeit","serviert"];
   let h=`<div class="kpis">${cols.map(c=>kpiBox(S.orders.filter(o=>o.status===c).length,ST[c],"st-"+c)).join("")}${kpiBox(chf(S.orders.reduce((s,o)=>s+oSum(o),0)),"Umsatz Wein")}</div>`;
@@ -2098,7 +2123,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.59"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.60"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2605,6 +2630,10 @@ function catPrintHTML(){
   return`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tischeinteilung Catering ${EVENT.nr}. Herrenabend</title><style>${css}</style></head><body>
   <div class="bar0"><button onclick="window.print()">🖨 Drucken / Als PDF speichern</button><span>Querformat A4 · bei Chrome/Edge unter «Weitere Einstellungen» «Hintergrundgrafiken» einschalten</span></div>${p1}${p2}</body></html>`}
 A.catpdf=()=>{const html=catPrintHTML(),w=window.open("","_blank");
+  if(!w){let f=document.getElementById("catframe");if(f)f.remove();f=document.createElement("iframe");f.id="catframe";f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(f);
+    f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast("Drucken nicht möglich – bitte am Computer öffnen")}},600);return}
+  w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},600)};
+A.weinpdf=d=>{const html=weinPrintHTML(d.o==="1"),w=window.open("","_blank");
   if(!w){let f=document.getElementById("catframe");if(f)f.remove();f=document.createElement("iframe");f.id="catframe";f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(f);
     f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast("Drucken nicht möglich – bitte am Computer öffnen")}},600);return}
   w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},600)};
