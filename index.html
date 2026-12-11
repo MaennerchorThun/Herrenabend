@@ -405,8 +405,8 @@ const PROG=[
   {p:"3. Teil",z:"00:45",t:"Bar Halle 0 geöffnet",i:"",v:"Service"},
   {p:"3. Teil",z:"02:00",t:"Schliessung Bar Halle 0",i:"Ausklang in der alten Reithalle",v:""},
 ];
-/* Liedprogramm Herrenabend 12.12.2026 (Dirigentin) */
-const SONGS=[
+/* Liedprogramm Herrenabend 12.12.2026 (Dirigentin) – Standard; das OK kann es in der App ändern (Einstellung «songs») */
+let SONGS;const SONGS_DEFAULT=[
   {b:"Eröffnung",t:"Schweizerpsalm (Nationalhymne)",w:"Chor & Tambouren",sing:1,i:"Text und Noten antippen",lyr:"psalm"},
   {b:"Block 1",t:"Griechischer Wein",w:"Männerchor"},
   {b:"Block 1",t:"Die schöne alte Zeit",w:"Männerchor"},
@@ -416,7 +416,7 @@ const SONGS=[
   {b:"Block 2",t:"Jul jul",w:"Männerchor"},
   {b:"Block 2",t:"Aus der Traube in die Tonne",w:"Männerchor"},
   {b:"Block 2",t:"Freude schöner Götterfunken",w:"Männerchor",i:"mit Intermezzo der Tambouren"},
-];
+];SONGS=SONGS_DEFAULT;
 const MENU=[
   {z:"19:45",g:"Vorspeise",d:"Saibling auf Blattspinatbett mit Eschalotten"},
   {z:"20:05",g:"Suppe",d:"Sämige Tomatensuppe mit Gin und Rahm"},
@@ -1632,10 +1632,22 @@ function vLieder(){
   const list=(arr,num)=>{let b="",h="",n=0;arr.forEach((s,k)=>{if(s.b!==b){b=s.b;h+=`<div class="tl-part" style="${k?"":"margin-top:0"}">${esc(b)}</div>`}
     if(s.b==="Intermezzo"&&s.t==="Intermezzo"){h+=`<p class="small muted" style="margin:4px 0 8px">Musikalisches Zwischenspiel</p>`;return}
     h+=row(s,num&&s.b!=="Eröffnung"?++n:"♪")});return h};
+  const canEdit=LIVE&&S.isOkUser&&S.role==="ok";
+  if(canEdit&&S.songDraft)return vLiederEdit();
   return back()+`<h1>Lieder</h1><p class="muted">Was der Männerchor Thun singt – Leitung Monika Nagy.</p>
+    ${canEdit?`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="songedit">✏️ Lieder bearbeiten &amp; Reihenfolge ändern</button></div>`:""}
     <div class="sec-h"><h2>Herrenabend · ${EVENT.datum}</h2></div><p class="small muted" style="margin:-4px 0 8px">Solisten: Leticia Kahraman, Sopran · Luigi Chiaramonte, Countertenor<br>Mit Jean-Jacques Schmid, Klavier, und dem ODEON Quartett</p><div class="card">${list(SONGS,true)}</div>`;
 }
 
+/* OK: Liedprogramm bearbeiten (Titel, Block, Mitwirkende, Hinweis, Mitsingen) und Reihenfolge ändern → Einstellung «songs» */
+function vLiederEdit(){const d=S.songDraft,blocks=[...new Set(d.map(s=>s.b).filter(Boolean))];
+  return`<h1>Lieder bearbeiten</h1><p class="small muted">Mit ↑ ↓ die Reihenfolge ändern. Lieder mit gleichem «Block» werden zusammen angezeigt; im Programm erscheinen die Lieder unter dem gleichnamigen Block (z.B. «Block 1»). Erst «Speichern» übernimmt alles für alle Teilnehmer.</p>
+  <datalist id="sblk">${blocks.map(b=>`<option value="${esc(b)}">`).join("")}</datalist>
+  ${d.map((s,i)=>`<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row between" style="gap:6px"><b class="small">${i+1}.</b><span class="row" style="gap:4px"><button class="btn sm ghost" data-act="songmv" data-i="${i}" data-d="-1" ${i?"":"disabled"} aria-label="nach oben">↑</button><button class="btn sm ghost" data-act="songmv" data-i="${i}" data-d="1" ${i<d.length-1?"":"disabled"} aria-label="nach unten">↓</button><button class="btn sm ghost" data-act="songdel" data-i="${i}" aria-label="löschen">🗑</button></span></div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px"><input class="input" data-si="${i}" data-sf="b" list="sblk" value="${esc(s.b||"")}" placeholder="Block"><input class="input" data-si="${i}" data-sf="t" value="${esc(s.t||"")}" placeholder="Titel"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><input class="input" data-si="${i}" data-sf="w" value="${esc(s.w||"")}" placeholder="Wer (z.B. Männerchor)"><input class="input" data-si="${i}" data-sf="i" value="${esc(s.i||"")}" placeholder="Hinweis (z.B. Komponist)"></div>
+    <label class="row small" style="margin-top:6px"><input type="checkbox" data-si="${i}" data-sf="sing" ${s.sing?"checked":""}> Mitsingen</label>${s.lyr?`<span class="small muted"> · mit Text und Noten</span>`:""}</div>`).join("")}
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0 60px"><button class="btn sm" data-act="songadd">+ Lied hinzufügen</button><button class="btn sm primary" data-act="songsave">Speichern</button><button class="btn sm ghost" data-act="songcancel">Abbrechen</button><button class="btn sm ghost" data-act="songreset">Ursprüngliches Programm wiederherstellen</button></div>`}
 /* ----- Wein ----- */
 function vWein(){
   const me=ME(),g=G(me.gruppe),cg=chefGroup(),isOk=S.role==="ok";
@@ -2086,7 +2098,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.58"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.59"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2114,6 +2126,7 @@ function applySession(s){
   S.proposals=s.proposals.map(x=>({id:x.id,gruppe:x.group_id,w:x.wine_id,by:x.by_person}));
   S.feedback=(me.role==="ok"?s.feedback:s.my_feedback.map(f=>({...f,by_person:me.id}))).map(f=>({id:f.id||uid(),cat:f.cat,txt:f.txt,by:f.by_person,zeit:hm(f.created_at)}));
   S.survey=s.survey.map(x=>({r:x.ratings,wieder:x.wieder,txt:x.txt||""}));
+  SONGS=(s.settings&&Array.isArray(s.settings.songs)&&s.settings.songs.length)?s.settings.songs:SONGS_DEFAULT;
   S.surveyDone=new Set(s.survey_done?[me.id]:[]);S.surveyOpen=s.settings&&s.settings.survey_open===true;S.seatsVisible=!!(s.settings&&s.settings.seats_visible===true);S.seatsLocked=!!(s.settings&&s.settings.seats_locked===true);TSIZE=(s.settings&&s.settings.table_sizes&&typeof s.settings.table_sizes==="object")?s.settings.table_sizes:{};AQUAVIT=(s.settings&&Array.isArray(s.settings.aquavit_groups))?s.settings.aquavit_groups.map(String):AQUAVIT_DEFAULT.slice();
   S.stats=s.stats;S.isOkUser=me.role==="ok";S.isCatering=me.role==="catering";S.demo=false;S.userId=null;S.meId=me.id;
   if(!S.roleChosen)S.role=S.isOkUser?"ok":S.isCatering?"catering":(S.groups.some(g=>g.chef===me.id)?"chef":"gast");
@@ -2713,6 +2726,19 @@ A.demoview=()=>gotoMode("event",true);
 const stayVorab=()=>{try{return sessionStorage.getItem("ha_vorab")==="1"}catch(e){return false}};
 A.govorab=()=>{try{sessionStorage.setItem("ha_vorab","1")}catch(e){}gotoMode(null)};
 A.okevent=()=>{try{sessionStorage.removeItem("ha_vorab")}catch(e){}gotoMode("event")};
+
+/* Liedprogramm bearbeiten – Aktionen (nach Definition von A) */
+A.songedit=()=>{S.songDraft=SONGS.map(s=>({...s}));render()};
+A.songcancel=()=>{S.songDraft=null;render()};
+A.songmv=d=>{const i=+d.i,j=i+(+d.d),a=S.songDraft;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()};
+A.songdel=d=>{const s=S.songDraft[+d.i];if(!confirm(`«${s.t||"Lied"}» entfernen?`))return;S.songDraft.splice(+d.i,1);render()};
+A.songadd=()=>{const a=S.songDraft;a.push({b:(a[a.length-1]||{}).b||"Block 1",t:"",w:"Männerchor"});render();setTimeout(()=>{const el=document.querySelector(`[data-si="${a.length-1}"][data-sf="t"]`);if(el){el.scrollIntoView({block:"center"});el.focus()}},50)};
+A.songreset=()=>{if(!confirm("Ursprüngliches Liedprogramm in den Editor laden? (Erst mit «Speichern» übernommen)"))return;S.songDraft=SONGS_DEFAULT.map(s=>({...s}));render()};
+A.songsave=()=>{const a=S.songDraft.map(s=>{const o={b:(s.b||"").trim(),t:(s.t||"").trim()};if((s.w||"").trim())o.w=s.w.trim();if((s.i||"").trim())o.i=s.i.trim();if(s.sing)o.sing=1;if(s.lyr)o.lyr=s.lyr;return o}).filter(s=>s.t);
+  if(!a.length)return toast("Mindestens ein Lied nötig");
+  rpc("admin_set_setting",{p_code:S.code,p_key:"songs",p_value:a}).then(async()=>{S.songDraft=null;await loadLive();render();toast("Liedprogramm gespeichert")}).catch(e=>toast(e.message))};
+document.addEventListener("input",e=>{const el=e.target;if(!el.dataset||el.dataset.sf==null||!S.songDraft)return;const s=S.songDraft[+el.dataset.si];if(!s)return;s[el.dataset.sf]=el.type==="checkbox"?el.checked:el.value});
+document.addEventListener("change",e=>{const el=e.target;if(el.type==="checkbox"&&el.dataset&&el.dataset.sf==="sing"&&S.songDraft){const s=S.songDraft[+el.dataset.si];if(s)s.sing=el.checked}});
 
 /* ================= Push-Mitteilungen (Service Worker sw.js, Edge Function ha-push) ================= */
 const PUSH_FN=SUPA.url+"/functions/v1/ha-push",VAPID_PUBLIC="BNWkxTW3k3B7aTQY4r7nJ5VxkPL57BxlhuReulrRmmi8KPKTEZeYG52AFhSLN5o5Gs-Lhr5fqoMqBqqpBMyywEo";
