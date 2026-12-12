@@ -1920,6 +1920,8 @@ function vAdminAlt(){
   if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><div class="row"><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button><button class="btn sm" data-act="go" data-r="push">🔔 Push-Mitteilung senden</button><button class="btn sm" data-act="okohne">📋 Ohne E-Mail: Liste an die Tischchefs …</button></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Webling-Abgleich: Codes &amp; E-Mail-Adressen</h3><p class="muted small">1. Prüfen, wer in Webling noch keinen «Login-Code für App» hat und wer neu eine E-Mail-Adresse hat. 2. Codes erzeugen (Code + persönlicher Link werden in Webling eingetragen) und neue E-Mail-Adressen in die App übernehmen. 3. Angemeldeten, die die Info-Mail noch nicht erhalten haben, die Info-Mail senden.</p>
     <div class="row"><button class="btn sm" data-act="wabgl">1. In Webling prüfen</button></div><div id="wabres" style="margin-top:8px"></div></div>`;
+  if(LIVE)h+=`<div class="card"><h3>Nicht-Angemeldete als entschuldigt markieren</h3><p class="muted small">Mitglieder der Tischgemeinschaften, die nicht angemeldet sind (im Factsheet der Tischchefs «noch nicht angemeldet»), werden in der App «entschuldigt» und erhalten in Webling «Teilnahme Herrenabend: ${EVENT_YEAR} Nein». Wer in Webling bereits «${EVENT_YEAR} Ja» hat, wird ausgelassen und angezeigt.</p>
+    <div class="row"><button class="btn sm" data-act="entsch">Prüfen</button></div><div id="entres" style="margin-top:8px"></div></div>`;
   if(LIVE&&S.stats)h+=`<div class="card soft small"><b>Live-Datenbank:</b> ${S.stats.members} Mitglieder · ${S.stats.with_code} mit Zugangscode · ${S.stats.angemeldet} angemeldet <button class="btn sm ghost" data-act="reload">aktualisieren</button></div>`;
   if(LIVE){const ts=S.targets||[],ch=S.wch||"tgbot",tg=S.tg||{},chName={tgbot:"Telegram-Bot",telegram:"Telegram (CallMeBot)",whatsapp:"WhatsApp",email:"E-Mail"},ml=S.mail||{};
     h+=`<div class="card"><h3>Benachrichtigungen aufs Handy</h3><p class="muted small">Bei jedem Feedback und/oder jeder Weinbestellung schickt die App eine Nachricht an die hier eingetragenen Empfänger – an einzelne Personen oder an eine ganze Telegram-Gruppe (z.B. «OK Herrenabend»).</p>
@@ -2123,7 +2125,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.60"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.61"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2512,6 +2514,18 @@ A.wabglgo=async()=>{const w=S.wab||{c:{},m:{}},n=(w.c.ohne_code||[]).length;if(!
     const info=await rpc("admin_mail_teilnehmer_info",{p_code:S.code}).catch(()=>null);const offen=info?Math.max(0,info.mit_mail-info.schon):null;
     el.innerHTML=`<div class="okmsg">✓ ${c.geschrieben} Codes in Webling eingetragen${c.neu_angelegt?`, ${c.neu_angelegt} Personen neu in der App`:""} · ${m.neu} E-Mail-Adressen übernommen.</div>${(c.fehler||[]).length?`<div class="note small">Nicht geschrieben:<br>${c.fehler.map(esc).join("<br>")}</div>`:""}
       ${offen?`<p class="small" style="margin:8px 0 4px"><b>${offen}</b> angemeldete Teilnehmer mit E-Mail haben die Info-Mail noch nicht erhalten.</p><button class="btn sm primary" data-act="okallinfo">3. Info-Mail an diese senden …</button>`:`<p class="small muted" style="margin:8px 0 0">Alle angemeldeten Teilnehmer mit E-Mail haben die Info-Mail bereits erhalten.</p>`}`}
+  catch(e){el.innerHTML=`<div class="note">${esc(e.message)}</div>`}};
+A.entsch=async()=>{const el=$("#entres");el.innerHTML=`<div class="note">⏳ Webling wird gelesen – rund eine Minute …</div>`;
+  try{const j=await wFn({action:"entschuldigt",dry:true,jahr:EVENT_YEAR});
+    el.innerHTML=`<p class="small" style="margin:0 0 4px"><b>${j.anzahl}</b> nicht angemeldete Mitglieder in Tischgemeinschaften · in Webling neu «${EVENT_YEAR} Nein»: <b>${j.zu_schreiben}</b>${j.schon_nein?` · schon «Nein»: ${j.schon_nein}`:""}</p>
+      ${(j.konflikt_ja||[]).length?`<div class="note small">In Webling «${EVENT_YEAR} Ja», in der App aber nicht angemeldet – werden ausgelassen, bitte prüfen: ${esc(j.konflikt_ja.join(", "))}</div>`:""}
+      ${(j.nicht_in_webling||[]).length?`<p class="small muted">Nicht in Webling gefunden (nur in der App entschuldigt): ${esc(j.nicht_in_webling.join(", "))}</p>`:""}
+      ${j.anzahl?`<button class="btn sm primary" data-act="entschgo">Jetzt markieren</button>`:`<div class="okmsg">✓ Nichts zu tun.</div>`}`}
+  catch(e){el.innerHTML=`<div class="note">${esc(e.message)}</div>`}};
+A.entschgo=async()=>{if(!confirm(`Alle nicht angemeldeten Mitglieder der Tischgemeinschaften als entschuldigt markieren und in Webling «${EVENT_YEAR} Nein» eintragen?`))return;
+  const el=$("#entres");el.innerHTML=`<div class="note">⏳ wird in Webling eingetragen …</div>`;
+  try{const j=await wFn({action:"entschuldigt",jahr:EVENT_YEAR});await loadLive();
+    el.innerHTML=`<div class="okmsg">✓ Webling: ${j.geschrieben} × «${EVENT_YEAR} Nein» eingetragen · App: ${j.app_entschuldigt} als entschuldigt markiert.</div>${(j.konflikt_ja||[]).length?`<div class="note small">Ausgelassen («${EVENT_YEAR} Ja» in Webling): ${esc(j.konflikt_ja.join(", "))}</div>`:""}${(j.fehler||[]).length?`<div class="note small">Fehler:<br>${j.fehler.map(esc).join("<br>")}</div>`:""}${j.app_fehler?`<div class="note small">App: ${esc(j.app_fehler)}</div>`:""}`}
   catch(e){el.innerHTML=`<div class="note">${esc(e.message)}</div>`}};
 /* OK: Teilnehmer ohne E-Mail – Liste pro Tischgemeinschaft, per Mail an den jeweiligen Tischchef */
 const OHNE_SUBJ=()=>`${EVENT.nr}. Herrenabend – bitte informieren: Leute deiner Tischgemeinschaft ohne E-Mail`;
