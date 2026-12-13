@@ -322,8 +322,9 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
    "vorab": Vorabinformation an alle Mitglieder (ca. 1 Monat vorher) – ohne Teilnehmer, Tische und Personendaten
    "event": Event-Version mit allen Details (ab 1 Woche vorher)
    Zum Testen: URL-Zusatz ?modus=event bzw. ?modus=vorab */
-const APP_MODE="event"; /* ab 5.12.2026 Event-Version für alle; nächstes Jahr wieder "vorab" */
-const MODE=(new URLSearchParams(location.search).get("modus")||APP_MODE)==="event"?"event":"vorab";
+const APP_MODE="nachher"; /* "vorab" (Anmeldephase) → "event" (Event-Version, ab 1 Woche vorher) → "nachher" (Rückblick + Save the Date, für alle Passivmitglieder) */
+const MODE=(new URLSearchParams(location.search).get("modus")||(APP_MODE==="nachher"?"event":APP_MODE))==="event"?"event":"vorab";
+const NACHHER=APP_MODE==="nachher"&&MODE==="event";
 const VORAB=MODE==="vorab";
 const EVENT_SWITCH="Samstag, 5. Dezember 2026";
 
@@ -1172,13 +1173,13 @@ const EVENT_ONLY=["saal","teilnehmer","gaeste","umfrage","gruppe","service","adm
 /* Catering-Zugang (Rolle «catering»): Saalplan, Programm, Menu mit Catering-Übersicht/PDF, Apéros, Wein & Service-Board */
 const CAT_ROUTES=["start","saal","programm","menu","service","wein","apero","nummern","mehr"];
 const NAV_CAT=[NAV[0],NAV[1],NAV[2],{r:"menu",l:"Menu",svg:'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1.5-3 4-3 7h3v11"/>'},{r:"service",l:"Service",svg:NAV[3].svg}];
-const navList=()=>VORAB?NAV_VORAB:S.role==="catering"?NAV_CAT:isNotReg()?[NAV[0],NAV[1],NAV[4]]:NAV;
+const navList=()=>VORAB?NAV_VORAB:S.role==="catering"?NAV_CAT:isNach()?NAV_NACH():isNotReg()?[NAV[0],NAV[1],NAV[4]]:NAV;
 function render(){
   let r=route();
   if(ACCESS.required&&!S.unlocked){$("#app").innerHTML=vLock();$("#tabs").innerHTML="";$("#demo").innerHTML="Männerchor Thun · Zugang für Mitglieder";const i=$("#code");if(i)setTimeout(()=>i.focus(),50);return}
   if(VORAB&&EVENT_ONLY.includes(r))r="start";
   if(r==="gruppe"&&!chefGroup())r="saal";
-  if(r==="admin"&&S.role!=="ok")r="start";if(r==="service"&&S.role!=="ok"&&S.role!=="catering")r="start";if(S.role==="catering"&&!CAT_ROUTES.includes(r))r="start";if(isNotReg()&&!NR_ROUTES.includes(r))r="start";
+  if(r==="admin"&&S.role!=="ok")r="start";if(r==="service"&&S.role!=="ok"&&S.role!=="catering")r="start";if(S.role==="catering"&&!CAT_ROUTES.includes(r))r="start";if(isNotReg()&&!NR_ROUTES.includes(r))r="start";if(isNach()&&!NA_ROUTES.includes(r))r="start";
   if(r!=="factsheet"&&r!=="factsheetok"&&S.factsheet!==undefined)S.factsheet=undefined;
   const V={chefinfo:vChefInfo,factsheet:vFactsheet,factsheetok:vFactsheet,nummern:vNummern,dieseapp:vDieseApp,start:VORAB?vStartVorab:S.role==="catering"?vStartCat:vStart,programm:vProgramm,saal:vSaal,wein:vWein,mehr:vMehr,teilnehmer:vTeilnehmer,gaeste:vGaeste,apero:vApero,menu:vMenu,fotos:vFotos,lieder:vLieder,feedback:vFeedback,umfrage:vUmfrage,laut:vLaut,mitglieder:vMitglieder,lied:vLied,sponsoren:vSponsoren,kuenstler:vKuenstler,gruppe:vGruppe,service:vService,admin:vAdmin,push:vPush}[r]||vStart;
   $("#demo").innerHTML=VORAB?`<b>Vorabversion</b> · definitive Version ab 5.12.26`:LIVE?(S.role==="catering"?`<b>Catering</b> · ${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}`:APP_MODE==="vorab"?(S.isOkUser?`<b>Event-Vorschau (nur OK)</b> · <a href="#" data-act="demoview">Teilnehmer-Vorschau</a> · <a href="#" data-act="govorab">zur Vorabversion</a>`:`<b>Event-Vorschau für Tischchefs</b> · ${esc(full(ME()))} · <a href="#" data-act="govorab">zur Vorabversion</a>`):`${EVENT.nr}. Herrenabend · ${esc(full(ME()))}${S.role==="ok"?" · Organisation":S.role==="chef"?" · Gruppenchef":""}`):S.demo?((S.userId?`<b>Teilnehmer-Vorschau</b> · ${esc(full(P(S.userId)))} · <a href="#" data-act="whoami">Person wechseln</a>`:`<b>Teilnehmer-Vorschau</b> (fiktive Daten) · <a href="#" data-act="whoami">Person wählen</a>`)+(APP_MODE==="vorab"&&S.code?` · <a href="#" data-act="okevent">zurück zur OK-Vorschau</a>`:"")):`Importierte Teilnehmer ${S.importInfo?.year||""} · nur in diesem Fenster, nicht gespeichert`;
@@ -1196,7 +1197,22 @@ const kpiBox=(v,l,cls="")=>`<div class="kpi"><b class="${cls}">${v}</b><span>${l
 /* ================= Views ================= */
 function aperoLine(g){return g&&g.apero?`Apéro deiner Gruppe: ${aperoTxt(g.apero)}`:""}
 /* Nicht angemeldete Mitglieder (Event-Version): eigene Landing-Page mit Verweis auf den nächsten Herrenabend */
-const isNotReg=()=>typeof LIVE!=="undefined"&&LIVE&&!!S.meObj&&!S.meObj.angemeldet&&S.role!=="ok"&&S.role!=="catering";
+const isNotReg=()=>!NACHHER&&typeof LIVE!=="undefined"&&LIVE&&!!S.meObj&&!S.meObj.angemeldet&&S.role!=="ok"&&S.role!=="catering";
+/* Nach dem Herrenabend: Rückblick für alle Passivmitglieder (Teilnehmer und Nicht-Teilnehmer) */
+const isNach=()=>NACHHER&&S.role!=="ok"&&S.role!=="catering";
+const NA_ROUTES=["start","fotos","umfrage","programm","lieder","lied","menu","kuenstler","sponsoren","mitglieder","feedback","dieseapp","mehr","nummern"];
+const NAV_NACH=()=>[NAV[0],{r:"fotos",l:"Fotos",svg:'<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>'},NAV[1],NAV[4]];
+function vRueckblick(me){const nx=NEXT_HA[0],fd=new Date(nx.d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const dabei=!!(S.meObj&&S.meObj.angemeldet),ok=S.isOkUser;
+  let h=`<section class="hero"><img class="hero-logo" src="${LOGO}" alt=""><p class="eyebrow">Rückblick · ${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}</p>
+    <h1>${dabei?"Merci":"Grüessech"} ${esc(me.vorname)}${dabei?"!":""}</h1><p class="muted" style="margin:0">${dabei?`Der ${EVENT.nr}. Herrenabend war ein grosser Erfolg – herzlichen Dank fürs Dabeisein!`:`Der ${EVENT.nr}. Herrenabend war ein grosser Erfolg. Hier findest du Impressionen des Abends – und das Datum fürs nächste Jahr.`}</p></section>`;
+  if(ok)h+=`<div class="card" style="border-color:var(--brand)"><p class="eyebrow">Organisation</p><div class="row"><button class="btn primary sm" data-act="go" data-r="admin">Verwaltung</button><button class="btn sm" data-act="go" data-r="service">Service-Board</button><button class="btn sm" data-act="go" data-r="umfrage">Umfrage-Auswertung</button></div></div>`;
+  h+=`<div class="sec-h"><h2>Impressionen des Abends</h2><button class="btn ghost sm" data-act="go" data-r="fotos">Fotoalbum ›</button></div>`+fotoStrip();
+  if(dabei&&S.surveyOpen&&!S.surveyDone.has(S.meId))h+=`<div class="card" style="border-color:var(--accent);background:var(--accent-soft)"><div class="row between"><div><b>📝 Wie hat es dir gefallen?</b><div class="small muted">Deine Rückmeldung hilft uns, den Herrenabend ${nx.y} noch besser zu machen – dauert nur wenige Minuten.</div></div><button class="btn sm primary" data-act="go" data-r="umfrage">Zur Umfrage</button></div></div>`;
+  h+=`<div class="card brand"><p class="eyebrow" style="color:#fff;opacity:.85">Save the Date</p><h2 style="margin:0 0 4px">${nx.nr}. Herrenabend</h2>
+    <p style="margin:0 0 4px;font-size:1.15rem;font-weight:700">${esc(fd)}</p><p class="muted" style="margin:0 0 12px">${esc(EVENT.ort)} · Apéro ab ${EVENT.apero} Uhr · die Einladung folgt im Herbst ${nx.y}</p>
+    <button class="btn sm" data-act="haics" data-y="${nx.y}">📅 In meinen Kalender</button></div>`;
+  return h+nextHABox()+`<div class="sec-h"><h2>Alles zum ${EVENT.nr}. Herrenabend</h2></div>${tiles()}`}
 const NR_ROUTES=["start","programm","mehr","mitglieder","sponsoren","lieder","lied","kuenstler","nummern","dieseapp","feedback"];
 function vLandingNR(me){const nx=NEXT_HA[0],fd=new Date(nx.d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   return`<section class="hero"><img class="hero-logo" src="${LOGO}" alt=""><p class="eyebrow">Männerchor Thun 1829 · Herrenabend</p>
@@ -1211,6 +1227,7 @@ function vLandingNR(me){const nx=NEXT_HA[0],fd=new Date(nx.d+"T12:00:00").toLoca
   <div class="sec-h"><h2>Männerchor Thun</h2></div>${tiles()}`}
 function vStart(){
   const me=ME(),notReg=typeof LIVE!=="undefined"&&LIVE&&S.meObj&&!S.meObj.angemeldet,isOk=me.id==="ok"||(notReg&&S.role==="ok"),g=G(me.gruppe),t=me.tisch?T(me.tisch):null,cg=chefGroup();
+  if(NACHHER&&S.role!=="catering")return vRueckblick(me);
   if(notReg&&!isOk)return vLandingNR(me);
   let h=`<section class="hero"><img class="hero-logo" src="${LOGO}" alt=""><p class="eyebrow">${EVENT.datum} · ${EVENT.ort}</p>
     <h1>Grüessech ${esc(me.vorname)}</h1><p class="muted" style="margin:0">${isOk?"Übersicht für das Organisationskomitee.":"Schön, bist du am Herrenabend des Männerchors Thun dabei."}</p></section>`;
@@ -1257,7 +1274,7 @@ function vStartCat(){
   h+=`<div class="card"><div class="row between"><h3 style="margin:0">Ablauf</h3><button class="btn ghost sm" data-act="go" data-r="programm">Ganzes Programm</button></div>
     <div style="margin-top:6px">${PROG.filter(x=>/service/i.test(x.v)||/saalöffnung|eröffnung|pause|apéro/i.test(x.t)).map(x=>`<div class="tl-item"><div class="tm">${x.z}</div><div><div class="ttl">${esc((MENU.find(m=>m.z===x.z)||{}).g?MENU.find(m=>m.z===x.z).g+": "+MENU.find(m=>m.z===x.z).d:x.t)}</div><div class="who">${esc(x.i)}</div></div></div>`).join("")}</div></div>`;
   return h+`<div class="sec-h"><h2>Bereiche</h2></div>${tiles()}`}
-function tiles(){if(S.role==="catering")return`<div class="tiles">${SECTIONS.filter(s=>CAT_ROUTES.includes(s.r)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}</div>`;return`<div class="tiles">${SECTIONS.filter(s=>!(VORAB&&(s.ev||s.role))).filter(s=>!isNotReg()||NR_ROUTES.includes(s.r)).filter(s=>!s.role||(s.role==="chef"?!!chefGroup():s.role===S.role)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}${S.chorAktiv?`<button class="tile" data-act="pickchor"><span class="ic">🎵</span><b>Chor-App</b><span>Proben, Noten, Chat</span></button>`:""}</div>`}
+function tiles(){if(S.role==="catering")return`<div class="tiles">${SECTIONS.filter(s=>CAT_ROUTES.includes(s.r)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}</div>`;return`<div class="tiles">${SECTIONS.filter(s=>!(VORAB&&(s.ev||s.role))).filter(s=>!isNotReg()||NR_ROUTES.includes(s.r)).filter(s=>!isNach()||(NA_ROUTES.includes(s.r)&&(s.r!=="umfrage"||(S.meObj&&S.meObj.angemeldet)))).filter(s=>!s.role||(s.role==="chef"?!!chefGroup():s.role===S.role)).map(s=>`<button class="tile" data-act="go" data-r="${s.r}"><span class="ic">${s.ic}</span><b>${s.l}</b><span>${s.d}</span></button>`).join("")}${S.chorAktiv?`<button class="tile" data-act="pickchor"><span class="ic">🎵</span><b>Chor-App</b><span>Proben, Noten, Chat</span></button>`:""}</div>`}
 function vLock(){const st=S.lockStep||"ask";
   const head=`<div style="max-width:420px;margin:24px auto 0;text-align:center"><img src="${LOGO}" alt="Männerchor Thun" style="height:90px;margin:0 auto 12px;display:block">
   <p class="eyebrow">${EVENT.nr}. Herrenabend · ${esc(EVENT.datum)}</p><h1>Willkommen</h1>`;
@@ -1917,7 +1934,7 @@ function vAdminAlt(){
   if(LIVE)h+=`<div class="card"><h3>Tischeinteilung für Gruppenchefs</h3><p class="muted small">Die Teilnehmerliste ist für die Gruppenchefs bereits offen: Sie sehen unter «Gruppenchef» auf der Startseite und unter «Apéro» alle angemeldeten Teilnehmer ihrer Tischgruppe und können sie zum Apéro an- und abmelden. <b>Tisch und Platz</b> erscheinen erst, wenn du hier freischaltest.</p><button class="btn sm ${S.seatsVisible?"on":""}" data-act="seatsvis">${S.seatsVisible?"✓ Freigeschaltet – wieder sperren":"Tischeinteilung freischalten"}</button></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischgruppen mit Webling abgleichen</h3><p class="muted small">Massgebend ist die <b>Webling-Gruppe</b> unter «Herrenabendtische» (z.B. Junioren), nicht das Feld «Herrenabend-Tisch». Wer in Webling die Gruppe gewechselt hat, kommt hier in die neue Tischgruppe; sein Platz wird frei und neu vergeben. Läuft beim Teilnehmer-Import automatisch mit.</p><button class="btn sm primary" data-act="wtsync">Abgleich prüfen</button> <button class="btn sm" data-act="wback">App → Webling zurückschreiben (Gruppe, Tisch, Platz) …</button> <button class="btn sm" data-act="grpclean">Leere Gruppen löschen …</button><div id="wtres" style="margin-top:8px"></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Tischchefs informieren</h3><p class="muted small">Jedem Tischchef per E-Mail den Stand der Anmeldungen seiner Tischgruppe schicken (angemeldet, noch nicht angemeldet, entschuldigt). Die Tischchefs können die noch nicht Angemeldeten danach in der App per E-Mail erinnern (Factsheet). Oder eine freie Info-Mail – z.B. über die Funktionen der App – mit persönlichem Link und Code.</p><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm primary" data-act="okchefs">✉️ Stand an die Tischchefs mailen …</button><button class="btn sm" data-act="okchefinfo">✉️ Info-Mail mit Link & Code …</button></div></div>`;
-  if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><div class="row"><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button><button class="btn sm" data-act="go" data-r="push">🔔 Push-Mitteilung senden</button><button class="btn sm" data-act="okohne">📋 Ohne E-Mail: Liste an die Tischchefs …</button></div></div>`;
+  if(LIVE)h+=`<div class="card"><h3>Alle Teilnehmer informieren</h3><p class="muted small">Zur Veröffentlichung der Event-Version: Jeder angemeldete Teilnehmer erhält eine persönliche E-Mail mit Link, Code, Tisch und Platz und einer Übersicht, was die App kann. Wer die Mail schon erhalten hat, wird übersprungen.</p><div class="row"><button class="btn sm primary" data-act="okallinfo">✉️ Info-Mail an alle Teilnehmer …</button><button class="btn sm" data-act="go" data-r="push">🔔 Push-Mitteilung senden</button><button class="btn sm" data-act="okohne">📋 Ohne E-Mail: Liste an die Tischchefs …</button><button class="btn sm" data-act="okallinfo" data-k="dank">🙏 Dankes-Mail an alle Teilnehmer …</button></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Webling-Abgleich: Codes &amp; E-Mail-Adressen</h3><p class="muted small">1. Prüfen, wer in Webling noch keinen «Login-Code für App» hat und wer neu eine E-Mail-Adresse hat. 2. Codes erzeugen (Code + persönlicher Link werden in Webling eingetragen) und neue E-Mail-Adressen in die App übernehmen. 3. Angemeldeten, die die Info-Mail noch nicht erhalten haben, die Info-Mail senden.</p>
     <div class="row"><button class="btn sm" data-act="wabgl">1. In Webling prüfen</button></div><div id="wabres" style="margin-top:8px"></div></div>`;
   if(LIVE)h+=`<div class="card"><h3>Nicht-Angemeldete als entschuldigt markieren</h3><p class="muted small">Mitglieder der Tischgemeinschaften, die nicht angemeldet sind (im Factsheet der Tischchefs «noch nicht angemeldet»), werden in der App «entschuldigt» und erhalten in Webling «Teilnahme Herrenabend: ${EVENT_YEAR} Nein». Wer in Webling bereits «${EVENT_YEAR} Ja» hat, wird ausgelassen und angezeigt.</p>
@@ -2125,7 +2142,7 @@ document.addEventListener("change",e=>{
 /* ================= Live-Daten (Supabase) =================
    Zugriff nur über geprüfte Funktionen mit dem persönlichen Code – kein direkter Tabellenzugriff.
    Zum Vorführen mit Demo-Daten: URL-Zusatz ?demo=1 */
-const APP_VERSION="4.62"; /* bei jeder Änderung erhöhen */
+const APP_VERSION="4.63"; /* bei jeder Änderung erhöhen */
 const SUPA={url:"https://tvygwnawrkxdhzghxgfv.supabase.co",key:"sb_publishable_yO40Pv19n6Wq0Wh769VZCg_q9BRTBvd"};
 /* Tischgruppen kommen aus den Webling-Gruppen unter «Herrenabendtische» (nicht aus dem Feld «Herrenabend-Tisch») */
 const WEBLING_FN=SUPA.url+"/functions/v1/chor-webling";
@@ -2451,6 +2468,22 @@ A.okchefs=()=>{const intro=S.seatsVisible?`Die Tischeinteilung für den ${EVENT.
     <div style="display:grid;gap:6px">${fromSel("ocF")}<label class="small muted">Einleitung (optional)</label><textarea id="ocI" class="input" rows="5">${esc(intro)}</textarea><div id="ocres"></div>
     <div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-act="close">Abbrechen</button><button class="btn" data-act="okchefsgo" data-t="1">Testmail an mich (1. Gruppe)</button><button class="btn primary" data-act="okchefsgo">An alle Tischchefs</button></div></div>`)};
 /* OK: Info-Mail an alle angemeldeten Teilnehmer (admin_mail_teilnehmer) – z.B. bei der Veröffentlichung der Event-Version */
+const DANK_SUBJ=()=>`Merci für den ${EVENT.nr}. Herrenabend!`;
+const DANK_TEXT=()=>{const nx=NEXT_HA[0],fd=new Date(nx.d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"});return`Lieber {vorname}
+
+Herzlichen Dank, dass du am ${EVENT.nr}. Herrenabend dabei warst! Dank dir und allen Gästen war der Abend ein grosser Erfolg – der Männerchor Thun freut sich riesig über die vielen positiven Rückmeldungen.
+
+In der Herrenabend-App findest du jetzt:
+– das Fotoalbum mit Impressionen des Abends – lade gerne auch deine eigenen Fotos hoch
+– eine kurze Umfrage: Wie hat es dir gefallen? Deine Meinung hilft uns, den nächsten Herrenabend noch besser zu machen
+
+Dein persönlicher Zugang: {link}
+
+Save the Date: Der ${nx.nr}. Herrenabend findet am ${fd} statt. Die Einladung folgt im Herbst ${nx.y}.
+
+Herzliche Grüsse
+OK Herrenabend
+Männerchor Thun 1829`};
 const ALLINFO_SUBJ=()=>`${EVENT.nr}. Herrenabend – herzlich willkommen! Deine Herrenabend-App ist bereit`;
 const ALLINFO_TEXT=()=>`Lieber {vorname}
 
@@ -2486,17 +2519,17 @@ Wir freuen uns auf einen unvergesslichen Abend mit dir!
 Herzliche Grüsse
 OK Herrenabend
 Männerchor Thun 1829`;
-A.okallinfo=()=>{modal(`<h2>Info-Mail an alle Teilnehmer</h2><p class="small muted">Persönliche E-Mail an jeden angemeldeten Teilnehmer. Platzhalter: {vorname}, {name}, {gruppe}, {platz} (z.B. «Tisch 8, Platz 117»), {link}, {code}, {apero} (Apéro der Tischgemeinschaft), {tischchef} («bei deinem Tischchef …»). Zuerst die Testmail an dich schicken und prüfen.</p>
+A.okallinfo=d=>{const dank=!!(d&&d.k==="dank");S.aiArt=dank?"dank":"teilnehmer_info";modal(`<h2>${dank?"Dankes-Mail an alle Teilnehmer":"Info-Mail an alle Teilnehmer"}</h2><p class="small muted">Persönliche E-Mail an jeden angemeldeten Teilnehmer. Platzhalter: {vorname}, {name}, {gruppe}, {platz} (z.B. «Tisch 8, Platz 117»), {link}, {code}, {apero} (Apéro der Tischgemeinschaft), {tischchef} («bei deinem Tischchef …»). Zuerst die Testmail an dich schicken und prüfen.</p>
     <div id="aistat" class="small muted" style="margin:0 0 8px">Zahlen werden geladen …</div>
-    <div style="display:grid;gap:6px">${fromSel("aiF")}<label class="small muted">Betreff</label><input id="aiS" class="input" value="${esc(ALLINFO_SUBJ())}">
-    <label class="small muted">Text</label><textarea id="aiT" class="input" rows="14">${esc(ALLINFO_TEXT())}</textarea>
+    <div style="display:grid;gap:6px">${fromSel("aiF")}<label class="small muted">Betreff</label><input id="aiS" class="input" value="${esc(dank?DANK_SUBJ():ALLINFO_SUBJ())}">
+    <label class="small muted">Text</label><textarea id="aiT" class="input" rows="14">${esc(dank?DANK_TEXT():ALLINFO_TEXT())}</textarea>
     <label class="row small"><input type="checkbox" id="aiN" checked> nur an Teilnehmer, die diese Mail noch nicht erhalten haben (z.B. Nachmeldungen)</label><div id="aires"></div>
     <div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-act="close">Abbrechen</button><button class="btn" data-act="okallgo" data-t="1">Testmail an mich</button><button class="btn primary" data-act="okallgo">An alle Teilnehmer senden</button></div></div>`);
-  rpc("admin_mail_teilnehmer_info",{p_code:S.code}).then(j=>{const el=$("#aistat");if(el)el.innerHTML=`<b>${j.angemeldet}</b> angemeldet · <b>${j.mit_mail}</b> mit E-Mail · <b>${j.schon}</b> haben die Mail schon erhalten${j.ich_mail?"":" · ⚠ für dich ist keine E-Mail hinterlegt (Testmail nicht möglich)"}`}).catch(()=>{})};
+  rpc("admin_mail_teilnehmer_info",{p_code:S.code,p_art:S.aiArt}).then(j=>{const el=$("#aistat");if(el)el.innerHTML=`<b>${j.angemeldet}</b> angemeldet · <b>${j.mit_mail}</b> mit E-Mail · <b>${j.schon}</b> haben die Mail schon erhalten${j.ich_mail?"":" · ⚠ für dich ist keine E-Mail hinterlegt (Testmail nicht möglich)"}`}).catch(()=>{})};
 A.okallgo=d=>{const test=d.t==="1",nur=$("#aiN").checked;
   if(!test&&!confirm(`Info-Mail jetzt an alle angemeldeten Teilnehmer${nur?", die sie noch nicht erhalten haben,":""} senden?`))return;
   $("#aires").innerHTML=`<div class="note">⏳ wird gesendet …</div>`;
-  rpc("admin_mail_teilnehmer",{p_code:S.code,p_subject:$("#aiS").value,p_text:$("#aiT").value,p_test:test,p_from:fromVal("aiF"),p_nur_neue:nur}).then(j=>{$("#aires").innerHTML=`<div class="okmsg">✓ ${test?"Testmail an dich gesendet":j.sent+" Teilnehmer informiert"+(j.skipped?` · ${j.skipped} hatten sie schon`:"")}${j.ohne_mail&&j.ohne_mail.length?`<br><span class="small">ohne E-Mail (${j.ohne_mail.length}) – bitte anders informieren: ${esc(j.ohne_mail.join(", "))}</span>`:""}</div>`}).catch(e=>{$("#aires").innerHTML=`<div class="note">${esc(e.message)}</div>`})};
+  rpc("admin_mail_teilnehmer",{p_code:S.code,p_subject:$("#aiS").value,p_text:$("#aiT").value,p_test:test,p_from:fromVal("aiF"),p_nur_neue:nur,p_art:S.aiArt||"teilnehmer_info"}).then(j=>{$("#aires").innerHTML=`<div class="okmsg">✓ ${test?"Testmail an dich gesendet":j.sent+" Teilnehmer informiert"+(j.skipped?` · ${j.skipped} hatten sie schon`:"")}${j.ohne_mail&&j.ohne_mail.length?`<br><span class="small">ohne E-Mail (${j.ohne_mail.length}) – bitte anders informieren: ${esc(j.ohne_mail.join(", "))}</span>`:""}</div>`}).catch(e=>{$("#aires").innerHTML=`<div class="note">${esc(e.message)}</div>`})};
 /* OK: Webling-Abgleich – fehlende Codes erzeugen (action codes) und neue E-Mail-Adressen übernehmen (action emails) */
 const wFn=async body=>{const r=await fetch(SUPA.url+"/functions/v1/chor-webling",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA.key},body:JSON.stringify({code:S.code,...body})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Fehler "+r.status));return j};
 A.wabgl=async()=>{const el=$("#wabres");el.innerHTML=`<div class="note">⏳ Webling wird gelesen – das dauert rund eine Minute …</div>`;
